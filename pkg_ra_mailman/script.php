@@ -27,7 +27,7 @@ class Pkg_Ra_mailmanInstallerScript {
     private $minimumJoomlaVersion = '5.6';
     private $minimumPHPVersion = JOOMLA_MINIMUM_PHP;
     private $minimumPackagePHPVersion = '8.3.36';
-    private $minimumToolsVersion = '4.1.2';
+    private $minimumToolsVersion = '4.5.0';
     private $reconfigure_message;
     private $current_version;   
     private $schemaHelper; 
@@ -189,6 +189,10 @@ class Pkg_Ra_mailmanInstallerScript {
         } else {
             $this->message('Mailshot Contact override will not be saved until ra_mail_shots.contact_id is added', 'warning');
         }
+        
+ // $sql = "UPDATE #__ra_mail_lists SET group_primary = TRIM(BOTH '''' FROM group_primary) WHERE group_primary LIKE '''%';";       
+        
+        
 //        if (version_compare($this->original_version, '5.1.7', 'le')) {
 //            $this->stoolsHelper->checkUsergroup( 'com_ra_members',);
 //        }

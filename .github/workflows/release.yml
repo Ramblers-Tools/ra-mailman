@@ -61,6 +61,7 @@ jobs:
           mkdir -p dist/pkg
 
           cp pkg_ra_mailman/pkg_ra_mailman.xml dist/pkg/pkg_ra_mailman.xml
+          cp pkg_ra_mailman/script.php dist/pkg/script.php
 
           mkdir -p dist/pkg/packages
           cp dist/packages/com_ra_mailman.zip dist/pkg/packages/

@@ -90,6 +90,13 @@ class Pkg_Ra_mailmanInstallerScript {
         return $db->execute();
     }
 
+    private function columnExists(string $table, string $column): bool {
+        $db = $this->getDatabase();
+        $columns = $db->getTableColumns('#__' . $table, false);
+
+        return array_key_exists($column, $columns);
+    }
+
     private function fail(string $message): bool {
         $this->message($message, 'error');
         Log::add($message, Log::ERROR, 'jerror');
@@ -174,10 +181,12 @@ class Pkg_Ra_mailmanInstallerScript {
 
         // Runs on every install/update and is safe to re-run. The 5.1.2 update SQL also
         // adds contact_id, but this covers sites where that file did not run.
-        if ($this->schemaHelper->checkColumn('ra_mail_shots', 'contact_id', 'A', 'INT NULL AFTER attachment; ')) {
+        // checkColumn returns 0 straight after adding the column, so check existence separately
+        $this->schemaHelper->checkColumn('ra_mail_shots', 'contact_id', 'A', 'INT NULL AFTER attachment; ');
+        if ($this->columnExists('ra_mail_shots', 'contact_id')) {
             // Older versions stored the contact's email in reply_to; carry it across so
             // existing mailshots keep the contact that was chosen
-            if ($this->schemaHelper->checkColumnExists('ra_mail_shots', 'reply_to')) {
+            if ($this->columnExists('ra_mail_shots', 'reply_to')) {
                 try {
                     $this->executeCommand('UPDATE `#__ra_mail_shots` AS s '
                             . 'INNER JOIN `#__users` AS u ON u.email = s.reply_to '

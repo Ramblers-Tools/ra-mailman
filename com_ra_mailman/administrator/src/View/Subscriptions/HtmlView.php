@@ -4,6 +4,8 @@
  * 17/07/25 CB regenerated, adjust buttons, use ContentHelp and CurrentUserInterface
  * 25/08/25 CB Help
  * 05/11/26 CB Delete references to SidebarHelper for J6 compatibility
+ * 08/11/26 CB hide main menu for toolbar view
+ * 11/11/26 CB Implement persistence of a given list, Promote and demote subscription access levels
  */
 
 namespace Ramblers\Component\Ra_mailman\Administrator\View\Subscriptions;
@@ -12,6 +14,7 @@ namespace Ramblers\Component\Ra_mailman\Administrator\View\Subscriptions;
 defined('_JEXEC') or die;
 
 use \Joomla\Component\Content\Administrator\Extension\ContentComponent;
+use Joomla\CMS\Factory;
 use Joomla\CMS\Helper\ContentHelper;
 use \Joomla\CMS\MVC\View\HtmlView as BaseHtmlView;
 use \Joomla\CMS\Toolbar\Toolbar;
@@ -31,6 +34,8 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
     protected $pagination;
     protected $state;
     protected $user;
+    protected $activeList;
+    protected $activeListId;
 
     /**
      * Display the view
@@ -43,11 +48,17 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
      */
     public function display($tpl = null) {
         $this->state = $this->get('State');
+        Factory::getApplication()->setUserState(
+                'com_ra_mailman.edit.subscription.filter_search',
+                (string) $this->getState('filter.search', '')
+        );
         $this->items = $this->get('Items');
         $this->pagination = $this->get('Pagination');
         $this->filterForm = $this->get('FilterForm');
         $this->activeFilters = $this->get('ActiveFilters');
         $this->user = $this->getCurrentUser();
+        $this->activeListId = (int) $this->state->get('filter.active_list_id', 0);
+        $this->activeList = $this->get('ActiveList');
         // Check for errors.
         if (count($errors = $this->get('Errors'))) {
             throw new \Exception(implode("\n", $errors));
@@ -66,12 +77,18 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
      * @since   4.4.11
      */
     protected function addToolbar() {
+        // Suppress menu side panel
+        Factory::getApplication()->input->set('hidemainmenu', true);        
         $state = $this->get('State');
         $canDo = ContentHelper::getActions('com_ra_mailman');
 
         ToolbarHelper::title(Text::_('Mail Subscriptions'), "generic");
 
         $toolbar = Toolbar::getInstance('toolbar');
+
+        if ($canDo->get('core.create')) {
+            $toolbar->addNew('subscription.add')->text('New Subscription');
+        }
 
         if ($canDo->get('core.edit.state')) {
             $dropdown = $toolbar->dropdownButton('status-group')

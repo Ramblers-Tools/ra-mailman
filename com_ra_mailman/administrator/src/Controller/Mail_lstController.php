@@ -17,6 +17,7 @@
  * 20/10/26 CB always showSubscribers in ascending name order
  * 23/10/25 CB subscribe - set force true
  * 11/11/26 CB show emails only if checkMemberAccess, deleted showAuthors
+ * 07/12/26 CB showLists uses encodeToken
  */
 
 namespace Ramblers\Component\Ra_mailman\Administrator\Controller;
@@ -526,8 +527,8 @@ class Mail_lstController extends FormController {
             $objTable->add_item($row->ip_address);
             $objTable->add_item($row->Status);
             $objTable->add_item($row->id);
-            $token = $this->mailHelper->encode($row->id, 0);
-            $objTable->add_item($token);
+            $token = $this->mailHelper->encodeToken($row->id, 0, $user_id);
+            $objTable->add_item($token === false ? '' : $token);
             $objTable->generate_line();
         }
         $objTable->generate_table();

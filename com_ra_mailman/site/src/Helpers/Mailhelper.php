@@ -21,6 +21,10 @@
  * 23/06/26 CB Tweak showSubscriptionDetails
  * 28/06/26 CB optionally over-ride send_to, draft emails
  * 23/10/26 CB Get logo for Organisations if multi-site
+ * 07/12/26 CB encodeToken / decodeToken use com_ra_tools TokenHelper (encrypted), replacing encode / decode
+ * 07/12/26 CB decodeToken accepts old-style tokens until LEGACY_TOKEN_CUTOFF (01/02/27)
+ * 07/12/26 CB decodeToken rejects tokens older than validity_unsubscribe / validity_subscription
+ * 07/12/26 CB getEmailSetup takes website from com_ra_tools options
  */
 
 namespace Ramblers\Component\Ra_mailman\Site\Helpers;
@@ -34,6 +38,7 @@ use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseInterface;
 use Ramblers\Component\Ra_events\Site\Helpers\BookingHelper;
 use Ramblers\Component\Ra_mailman\Site\Helpers\SubscriptionHelper;
+use Ramblers\Component\Ra_tools\Site\Helpers\TokenHelper;
 use Ramblers\Component\Ra_tools\Site\Helpers\ToolsTable;
 use Ramblers\Component\Ra_tools\Site\Helpers\ToolsHelper;
 
@@ -439,82 +444,133 @@ class Mailhelper {
         return 1;
     }
 
-    function decode($encoded, &$subscription_id, &$mode, $debug = False) {
-        /*
-         * Takes the string that has been obfuscated by function "encode",
-         *  and splits it into constituents
-         */
-        if ($debug) {
-            echo "Mail/decode: " . $encoded . "<br>";
-        }
-        $temp = $encoded;
-        $temp = strrev(substr($temp, 0, strlen($temp) - 1));
+    /*
+     * Tokens embedded in links sent by email, so that a User can act on a
+     * subscription without logging on. They are created and validated by
+     * com_ra_tools TokenHelper, which encrypts and authenticates them with the
+     * site's secret key, so they cannot be read, altered or forged.
+     *
+     * The token carries the subscription id, the id of the subscriber and a
+     * function code. MailMan uses function codes TOKEN_FUNCTION_PREFIX . $mode,
+     * so a token issued by another component (e.g. an Events booking) is rejected.
+     *
+     * Modes: 0 Unsubscribe, 1 Subscribe, 2 Cancel, 3 Renew, 4 Cancel all, 5 Renew all
+     */
+    const TOKEN_FUNCTION_PREFIX = '3';
+    // Until this date (UTC), tokens in emails sent before the change to TokenHelper are still accepted
+    const LEGACY_TOKEN_CUTOFF = '2027-02-01 00:00:00';
 
-        $token = "";
-        for ($i = 0; $i < strlen($temp); $i++) {
-            $char = substr($temp, $i, 1);
-            $token .= (hexdec($char) - 6);
-        }
-        if ($debug) {
-            echo "After decoding: " . $token . "<br>";
-        }
-//      Split the string into constituents:
-        $mode = substr($token, 6, 1);
-        $temp = substr($token, 7);
-        if ($debug) {
-            echo "Mode " . $mode . ", temp " . $temp . "<br>";
-        }
-        $length_id = (int) substr($temp, 0, 2);
-        $subscription_id = substr($temp, 2, $length_id);
-
-        if ($debug) {
-            echo "Length " . $length_id . ', temp=' . $temp . ", parts " . $mode . "-" . $subscription_id . "<br>";
-        }
-        $subscription_id = $subscription_id / 7;
+    /*
+     * Number of days a link of the given mode remains valid, from the component options:
+     * validity_unsubscribe for mode 0, validity_subscription for all other modes
+     */
+    public function tokenValidityDays($mode) {
+        $params = ComponentHelper::getParams('com_ra_mailman');
+        $name = ((int) $mode === 0) ? 'validity_unsubscribe' : 'validity_subscription';
+        $days = (int) $params->get($name, 28);
+        return ($days > 0) ? $days : 28;
     }
 
-    public function encode($subscription_id, $mode) {
-        /*
-          Generates a token so that a User can subscribe/Cancel their subscription
-          without having to log on. This token can safely be embedded into an email
-          $subscription id points to the record in ra_mail_subscribers
-          mode = 0 Cancel or 1 Subscribe
-
-          The first six characters are a random number, this is followed by the mode,
-          then 7 times the subscription_id.  Since the length of the id field is unpredictable,
-          it is preceded by a two character length
-
-          The string thus generated is obfuscated in two stages by processing each digit in turn,
-          firstly by adding 6, then changing its representation to Hexadecimal Thus 0123789 would become 678def
-
-          Finally the whole string is reversed
-
-         */
-        $debug = 0;
-// generate a random 6 character number
-        $part1 = mt_rand(100000, 999999);
-        $part2 = $mode;
-
-        $id = (string) (7 * $subscription_id);
-        $length = strlen($id);
-        $part3 = sprintf("%02d", $length);
-        if ($debug) {
-            echo "subscription id = $subscription_id, length $length, parts:" . $part1 . "-" . $part2 . "-" . $part3 . $id . "<br>";
+    /*
+     * Returns an object with subscription_id, user_id, mode, num_days
+     * (days since the token was issued) and legacy, or false if the token is not valid.
+     * If the token is genuine but has expired, returns false with $this->message set.
+     * The caller must check that user_id is the owner of the subscription,
+     * unless legacy is true (old-style tokens do not carry a user_id, so it is zero).
+     */
+    public function decodeToken($token) {
+        $this->message = '';
+        $tokenHelper = new TokenHelper;
+        $details = $tokenHelper->decodeToken($token);
+        if ($details === false) {
+            if (time() < strtotime(self::LEGACY_TOKEN_CUTOFF . ' UTC')) {
+                return $this->decodeLegacyToken($token);
+            }
+            return false;
         }
-        $temp = $part1 . $part2 . $part3 . $id;
-        if ($debug) {
-            echo "2: token before coding: " . $temp . "<br>";
+        $function_code = (string) $details->function_code;
+        if (substr($function_code, 0, 1) !== self::TOKEN_FUNCTION_PREFIX) {
+            return false;
         }
-        $token = "";
-        for ($i = 0; $i < strlen($temp); $i++) {
-//            echo $i . substr($encoded, $i, 1) . " " . dechex(substr($encoded, $i, 1) + 6) . "<br>";
-            $token .= dechex(substr($temp, $i, 1) + 6);
+        $mode = (int) substr($function_code, 1, 1);
+        if ($mode > 5 || $details->reference_id < 1 || $details->user_id < 1) {
+            return false;
         }
-        if ($debug) {
-            echo "3: token:" . $token . "<br>";
+        $result = new \stdClass;
+        $result->subscription_id = (int) $details->reference_id;
+        $result->user_id = (int) $details->user_id;
+        $result->mode = $mode;
+        $result->num_days = (int) $details->num_days;
+        $result->legacy = false;
+        $validity = $this->tokenValidityDays($mode);
+        if ($result->num_days >= $validity) {
+            $this->message = 'Sorry, this link has expired (links are valid for ' . $validity . ' days)';
+            return false;
         }
+        return $result;
+    }
 
-        return strrev($token) . "M";
+    /*
+     * Decodes a token generated by the old function encode (replaced December 2026), which was
+     * obfuscated rather than encrypted. Only used until LEGACY_TOKEN_CUTOFF.
+     *
+     * The token was built from a six digit random number, the mode, a two digit length,
+     * then 7 times the subscription_id. Each digit was then increased by 6 and written in
+     * hexadecimal, the string reversed, and "M" appended.
+     *
+     * Returns the same object as decodeToken (with user_id zero and legacy true), or false.
+     */
+    private function decodeLegacyToken($token) {
+        if (!is_string($token) || !preg_match('/^[6-9a-f]{10,}M$/', $token)) {
+            return false;
+        }
+        $hex = strrev(substr($token, 0, -1));
+        $digits = '';
+        for ($i = 0; $i < strlen($hex); $i++) {
+            $digits .= (string) (hexdec($hex[$i]) - 6);
+        }
+        $mode = (int) substr($digits, 6, 1);
+        $length = (int) substr($digits, 7, 2);
+        $sub7 = substr($digits, 9);
+        if ($mode > 5 || $length < 1 || strlen($sub7) !== $length || ((int) $sub7) % 7 !== 0) {
+            return false;
+        }
+        $subscription_id = intdiv((int) $sub7, 7);
+        if ($subscription_id < 1) {
+            return false;
+        }
+        $result = new \stdClass;
+        $result->subscription_id = $subscription_id;
+        $result->user_id = 0;
+        $result->mode = $mode;
+        $result->num_days = 0;
+        $result->legacy = true;
+        $this->toolsHelper->createLog('RA Mailman', '19', $subscription_id, 'Legacy token accepted, mode ' . $mode);
+        return $result;
+    }
+
+    /*
+     * $subscription_id points to the record in ra_mail_subscriptions,
+     * $user_id is the owner of that subscription (never the current user,
+     * since tokens are usually generated by a batch job or an administrator).
+     * Returns the token, or false if it could not be generated.
+     */
+    public function encodeToken($subscription_id, $mode, $user_id) {
+        $subscription_id = (int) $subscription_id;
+        $user_id = (int) $user_id;
+        $mode = (int) $mode;
+        if ($subscription_id < 1 || $user_id < 1 || $mode < 0 || $mode > 5) {
+            $this->message = 'Invalid parameters for token: subscription ' . $subscription_id
+                    . ', user ' . $user_id . ', mode ' . $mode;
+            return false;
+        }
+        $tokenHelper = new TokenHelper;
+        $token = $tokenHelper->encodeToken($user_id, self::TOKEN_FUNCTION_PREFIX . $mode, $subscription_id);
+        if ($token === false) {
+            $this->message = 'Unable to generate token: ' . $tokenHelper->error;
+            $this->toolsHelper->createLog('RA Mailman', '19', $subscription_id, $this->message);
+        }
+        return $token;
     }
 
     private function generateInvitation($event_id, $user_id) {
@@ -607,6 +663,7 @@ class Mailhelper {
         $params = ComponentHelper::getParams('com_ra_mailman');
         // as at 23/10/26, Logo height/width/ come from com_ra_tools component
         // but should come from the organisation table
+        // website also comes from com_ra_tools (MailMan no longer has its own)
         $toolsParams = ComponentHelper::getParams('com_ra_tools');
 
         $setup = (object) [
@@ -616,7 +673,7 @@ class Mailhelper {
                     'height' => $toolsParams->get('height', 90),
                     'width' => $toolsParams->get('width', 90),
 
-                    'website' => $params->get('website', ''),
+                    'website' => $toolsParams->get('website', ''),
                     'email_header' => $params->get('email_header', ''),
                     'system_footer' => $params->get('email_footer', ''),
                     'colour_header' => $params->get('colour_header', 'rgba(20, 141, 168, 0.5)'),
@@ -1490,9 +1547,14 @@ class Mailhelper {
 //                        $mailshot_id,
 //                        'Encoding ' . $subscriber->subscription_id . ' for event ' . $item->event_id
 //                );
-                $token = $this->encode($subscriber->subscription_id, 0);
-
-                $link = $this->toolsHelper->buildLink($website_base . 'index.php?option=com_ra_mailman&task=mail_lst.processEmail&token=' . $token, 'Un-subscribe');
+                $token = $this->encodeToken($subscriber->subscription_id, 0, $subscriber->user_id);
+                if ($token === false) {
+                    // Footer text ends "click ", so complete the sentence without a token
+                    $link = 'here: ' . $this->toolsHelper->buildLink($website_base . 'index.php?option=com_users&view=login', 'log in')
+                            . ' to the website and manage your subscriptions';
+                } else {
+                    $link = $this->toolsHelper->buildLink($website_base . 'index.php?option=com_ra_mailman&task=mail_lst.processEmail&token=' . $token, 'Un-subscribe');
+                }
                 $message .= $this->footer . $link . '</div>';
                 $message .= '</body></html>';
 
@@ -1677,20 +1739,20 @@ class Mailhelper {
 // Show details of Mailshots for this list
             $body .= $this->mailshotDetails($row->list_id, $row->user_id);
 
-            $token = $this->encode($row->id, 3);   // bump
+            $token = $this->encodeToken($row->id, 3, $row->user_id);   // bump
             $link = $this->toolsHelper->buildLink($website_base . 'index.php?option=com_ra_mailman&task=mail_lst.processEmail&token=' . $token, 'Renew');
             $body .= 'To renew your subscription for another year please click ' . $link . '<br>';
 
-            $token = $this->encode($row->id, 2);   // cancel
+            $token = $this->encodeToken($row->id, 2, $row->user_id);   // cancel
             $link = $this->toolsHelper->buildLink($website_base . 'index.php?option=com_ra_mailman&task=mail_lst.processEmail&token=' . $token, 'Cancel');
             $body .= 'If you want to cancel your subscription please click ' . $link . '<br>';
             $body .= '<br>';
             if ($list_id == 0) {
-                $token = $this->encode($row->id, 5);   // bump all
+                $token = $this->encodeToken($row->id, 5, $row->user_id);   // bump all
                 $link = $this->toolsHelper->buildLink($website_base . 'index.php?option=com_ra_mailman&task=mail_lst.processEmail&token=' . $token, 'Renew');
                 $body .= 'To renew <b>ALL</b> your subscription for another year please click ' . $link . '<br>';
 
-                $token = $this->encode($row->id, 4);   // cancel all
+                $token = $this->encodeToken($row->id, 4, $row->user_id);   // cancel all
                 $link = $this->toolsHelper->buildLink($website_base . 'index.php?option=com_ra_mailman&task=mail_lst.processEmail&token=' . $token, 'Cancel');
                 $body .= 'If you want to cancel <b>ALL</b> your subscription please click ' . $link . '<br>';
             }

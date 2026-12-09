@@ -9,6 +9,7 @@
  * 03/11/25 CB delete bookings, return to reports menu after Purge All
  * 28/04/26 CB temp fix for updating groups table
  * 21/09/26 CB Functions for deleting orphaned records
+ * 28/11/26 CB purge and delete tasks require POST with a token
  */
 
 namespace Ramblers\Component\Ra_mailman\Administrator\Controller;
@@ -293,6 +294,7 @@ class SystemController extends FormController {
     }
 
     public function deleteSubscriptionAuditNoSub() {
+        $this->checkToken('post');
         if ($this->toolsHelper->isSuperuser()) {
             $sql = 'FROM #__ra_mail_subscriptions_audit AS a ';
             $sql .= 'LEFT JOIN #__ra_mail_subscriptions AS s on s.id = a.object_id ';
@@ -308,6 +310,7 @@ class SystemController extends FormController {
     }
 
     public function deleteSubscriptionsNoList() {
+        $this->checkToken('post');
         if ($this->toolsHelper->isSuperuser()) {
             $sql = 'SELECT ms.id ';
             $sql .= 'FROM #__ra_mail_subscriptions AS ms ';
@@ -335,6 +338,7 @@ class SystemController extends FormController {
     }
 
     public function deleteSubscriptionsNoProfile() {
+        $this->checkToken('post');
         if ($this->toolsHelper->isSuperuser()) {
             $sql = 'SELECT ms.id ';
             $sql .= 'FROM #__ra_mail_subscriptions AS ms ';
@@ -416,6 +420,7 @@ class SystemController extends FormController {
     }
 
     public function purgeAllUsers() {
+        $this->checkToken('post');
         ToolBarHelper::title($this->prefix . 'Purging Blocked users');
         if (!$this->toolsHelper->isSuperuser()) {
             echo 'Invalid access<br>';
@@ -439,7 +444,8 @@ class SystemController extends FormController {
     }
 
     public function purgeUser() {
-        $id = $this->app->input->getInt('id', '0');
+        $this->checkToken('post');
+        $id = $this->app->input->post->getInt('id', 0);
         ToolBarHelper::title($this->prefix . 'Purging Blocked user');
         if (!$this->toolsHelper->isSuperuser()) {
             echo 'Invalid access<br>';

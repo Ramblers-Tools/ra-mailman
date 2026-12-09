@@ -6,11 +6,23 @@
             type="radio"
             label="Scope of availability:"
             description="If your site serves multiple Groups, you can restrict each Users to their own sub-set"
-             default="Y"
+            default="Y"
             >
             <option value="Y">Show all Mailing Lists</option>
             <option value="N">Show Lists for home group only</option>
-        </field>      
+        </field> 
+        <field
+            name="walk_leaders"
+            type="radio"
+            label="Mailing list 'Walk Leaders`:"
+            description="If your manually maintain the Walk Leader Roles, you can use that to automatically populate mailing list Walk Leaders"
+            default="M"
+            >
+            <option value="M">Maintain manually</option>
+            <option value="A">Build automatically from Roles</option>
+        </field> 
+    </fieldset>    
+    <fieldset label="Email template" name="email_template">
         <field name="email_header" 
                editor="|" 
                buttons="true" 
@@ -26,22 +38,6 @@
                label="System footer"
                required="true"
                description="Text to appear at the end of every email" />
-        <field name="website"
-                type="text"
-                label="Website address"
-                description="Used when creating links in emails for Unsubscribe, Renewals etc"
-                required="true"
-                hint="https://xxxramblers.org.uk"/>
-        <field
-            name="draft_mailshot"
-            type="radio"
-            label="Send draft email:"
-            description="Send draft mailshot to the editor after saving"
-            default="Y"
-            >
-            <option value="Y">Yes</option>
-            <option value="N">No</option>
-        </field>  
     </fieldset>
     <fieldset name="colours" label="Colours">
         <field
@@ -129,7 +125,29 @@
 
 
     </fieldset> 
-    <fieldset label="Batch mode" name="batch_mode">
+    <fieldset label="Miscellaneous" name="misc">
+        <field name="note1" 
+            type="note" 
+            label="Emails"
+        />  
+        <field name="validity_unsubscribe"
+                type="text"
+                filter="int"
+                label="Unsubscribe validity (days)" 
+                description="Maximum number of days an unsubscribe link will be valid" 
+                required="true"
+                default="28"/>    
+        <field name="validity_subscription"
+                type="text"
+                filter="int"
+                label="Subscription validity (days)" 
+                description="Maximum number of days a renew / cancel link will be valid" 
+                required="true"
+                default="28"/>   
+         <field name="note2" 
+            type="note" 
+            label="Batch mode"
+        />       
         <field name="max_online_send"
                 type="text"
                 filter="int"
@@ -159,7 +177,7 @@
                label="Email details" 
                description="Details of 'From': Name,email address"
                hint="MailMan,webmaster@....."/>
-        <field name="note1" 
+        <field name="note3" 
             type="note" 
             label="Housekeeping"
         />      

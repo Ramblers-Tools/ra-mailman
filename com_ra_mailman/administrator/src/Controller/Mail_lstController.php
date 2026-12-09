@@ -17,6 +17,8 @@
  * 20/10/26 CB always showSubscribers in ascending name order
  * 23/10/25 CB subscribe - set force true
  * 11/11/26 CB show emails only if checkMemberAccess, deleted showAuthors
+ * 09/12/26 CB purge, subscribe, unsubscribe: POST with token; subscribe/unsubscribe need core.edit; purge deletes recipients
+ * 09/12/26 CB prime: token and core.edit, group code quoted; showSubscribers: list_id getInt, return if no access
  */
 
 namespace Ramblers\Component\Ra_mailman\Administrator\Controller;
@@ -158,8 +160,7 @@ class Mail_lstController extends FormController {
         echo 'You may decide to ensure that a backup of the database is taken before the records are deleted, ';
         echo 'and this is kept securely for possible evidentiary purposes.<br>';
 
-        $target = 'administrator/index.php?option=com_ra_mailman&task=mail_lst.purge&list_id=' . $list_id;
-        echo $this->toolsHelper->buildButton($target, 'Confirm delete', False, 'red');
+        echo $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mail_lst.purge', 'Confirm delete', ['list_id' => (int) $list_id], 'red');
     }
 
     public function export() {
@@ -210,6 +211,13 @@ class Mail_lstController extends FormController {
     }
 
     public function prime() {
+        // Toolbar button on the edit form, which carries the token
+        $this->checkToken();
+        if (!$this->app->getIdentity()->authorise('core.edit', 'com_ra_mailman')) {
+            $this->app->enqueueMessage('You are not authorised to change the primary list', 'error');
+            $this->setRedirect(Route::_('index.php?option=com_ra_mailman&view=mail_lsts', false));
+            return;
+        }
         $input = Factory::getApplication()->input;
         $jform = $input->get('jform', array(), 'ARRAY');
 //        print_r($jform);
@@ -231,6 +239,7 @@ class Mail_lstController extends FormController {
     }
 
     public function purge() {
+        $this->checkToken();
         $canDo = ContentHelper::getActions('com_ra_mailman');
         if (!$canDo->get('core.delete')) {
             throw new \Exception('Access not permitted', 401);
@@ -263,7 +272,7 @@ class Mail_lstController extends FormController {
         $sql .= 'WHERE ms.mail_list_id=' . $list_id;
         $rows = $this->toolsHelper->getRows($sql);
         foreach ($rows as $row) {
-            $sql = 'DELETE FROM  `#__ra_mail_recipients` WHERE id=' . (INT) $row->$id;
+            $sql = 'DELETE FROM  `#__ra_mail_recipients` WHERE id=' . (int) $row->id;
             $this->toolsHelper->executeCommand($sql);
         }
         $sql = 'DELETE FROM  `#__ra_mail_shots` ';
@@ -342,7 +351,7 @@ class Mail_lstController extends FormController {
 
     private function setPrime($id, $group_code) {
         // Check that no other mailing list for this group is already set as prime group
-        $sql = 'SELECT id FROM `#__ra_mail_lists` where group_primary ="' . $group_code . '"';
+        $sql = 'SELECT id FROM `#__ra_mail_lists` where group_primary =' . $this->db->quote($group_code);
         $prime_id = (int) $this->toolsHelper->getValue($sql);
         if (($prime_id > 0) AND ($prime_id != $id)) {
             // another mailing list for this group already set as primary
@@ -350,13 +359,13 @@ class Mail_lstController extends FormController {
             $this->app->enqueueMessage($new_name . ' is already set as primary list for ' . $group_code, 'Error');
             return false;
         } else {
-            $sql = 'UPDATE `#__ra_mail_lists` SET group_primary="' . $group_code . '" WHERE id=' . $id;
+            $sql = 'UPDATE `#__ra_mail_lists` SET group_primary=' . $this->db->quote($group_code) . ' WHERE id=' . (int) $id;
             if (JDEBUG) {
                 $this->app->enqueueMessage($sql, 'notice');
             }
             $result = $this->toolsHelper->executeCommand($sql);
             // Confirm the update has worked
-            $sql = 'SELECT id FROM `#__ra_mail_lists` where group_primary ="' . $group_code . '"';
+            $sql = 'SELECT id FROM `#__ra_mail_lists` where group_primary =' . $this->db->quote($group_code);
             $prime_id = (int) $this->toolsHelper->getValue($sql);
             if ($prime_id != $id) {
                 $this->app->enqueueMessage('Unable to set' . $list_name . ' as primary list', 'Info');
@@ -665,12 +674,13 @@ class Mail_lstController extends FormController {
             Factory::getApplication()->enqueueMessage('Invalid access', 'notice');
             $target = 'index.php?option=com_ra_tools&view=dashboard';
             $this->setRedirect(Route::_($target, false));
+            return;
         }
         ToolBarHelper::title('Ramblers MailMan');
 
         // This button does not work!
 //       ToolbarHelper::cancel($back, 'Back');
-        $list_id = $this->app->input->getCmd('list_id', '');
+        $list_id = $this->app->input->getInt('list_id', 0);
         $author = $this->app->input->getCmd('author', 'N');
         $description = $this->mailHelper->getDescription($list_id);
         $sql_count = 'SELECT COUNT(id) FROM #__ra_mail_subscriptions_audit WHERE object_id=';
@@ -780,6 +790,10 @@ class Mail_lstController extends FormController {
     }
 
     public function subscribe() {
+        $this->checkToken();
+        if (!$this->canChangeSubscriptions()) {
+            return;
+        }
         $list_id = $this->app->input->getInt('list_id', '');
         $record_type = $this->app->input->getInt('record_type', '');
         $user_id = $this->app->input->getInt('user_id', '');
@@ -795,7 +809,24 @@ class Mail_lstController extends FormController {
         $this->setRedirect(Route::_($target, false));
     }
 
+    /**
+     * Subscribing or unsubscribing someone else, or granting Author rights, needs core.edit.
+     * Sets a redirect to the dashboard and returns false if not permitted
+     */
+    private function canChangeSubscriptions(): bool {
+        if (Factory::getApplication()->getIdentity()->authorise('core.edit', 'com_ra_mailman')) {
+            return true;
+        }
+        $this->app->enqueueMessage('You are not authorised to change subscriptions', 'error');
+        $this->setRedirect(Route::_('index.php?option=com_ra_tools&view=dashboard', false));
+        return false;
+    }
+
     public function unsubscribe() {
+        $this->checkToken();
+        if (!$this->canChangeSubscriptions()) {
+            return;
+        }
         $list_id = (int) $this->app->input->getCmd('list_id', '0');
         $record_type = (int) $this->app->input->getCmd('record_type', '0');
         $user_id = (int) $this->app->input->getCmd('user_id', '0');

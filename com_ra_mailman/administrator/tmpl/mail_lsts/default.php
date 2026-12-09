@@ -180,6 +180,22 @@ $canEdit = $this->user->authorise('core.edit', 'com_ra_mailman');
                                 $confirmAttribute = $confirm === '' ? '' : ' onclick="return confirm(\'' . htmlspecialchars(addslashes($confirm), ENT_QUOTES, 'UTF-8') . '\');"';
                                 $actions[] = '<a class="dropdown-item" href="/' . htmlspecialchars($url, ENT_QUOTES, 'UTF-8') . '"' . $confirmAttribute . '>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</a>';
                             };
+                            // Actions that change the database submit adminForm (POST, with its token)
+                            // instead of following a link. Same mechanism as ToolsHelper::buildTaskButton($formId)
+                            $addTaskAction = static function ($task, array $params, $label, $confirm = '') use (&$actions) {
+                                $esc = static fn($value) => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+                                $actions[] = '<button type="submit" form="adminForm" class="dropdown-item"'
+                                        . ' data-task="' . $esc($task) . '"'
+                                        . ' data-params="' . $esc(json_encode($params, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP)) . '"'
+                                        . ($confirm === '' ? '' : ' data-confirm="' . $esc($confirm) . '"')
+                                        . ' onclick="if(this.dataset.confirm&&!confirm(this.dataset.confirm)){return false;}'
+                                        . 'const f=this.form;f.elements.namedItem(\'task\').value=this.dataset.task;'
+                                        . 'for(const [n,v] of Object.entries(JSON.parse(this.dataset.params))){'
+                                        . 'let e=f.elements.namedItem(n);'
+                                        . 'if(!e){e=document.createElement(\'input\');e.type=\'hidden\';e.name=n;f.append(e);}'
+                                        . 'e.value=v;}">'
+                                        . $esc($label) . '</button>';
+                            };
 
                             if ($item->emails_outstanding > 0) {
                                 // Can't edit
@@ -197,8 +213,7 @@ $canEdit = $this->user->authorise('core.edit', 'com_ra_mailman');
                                         $target_edit .= '&id=' . $last_mailshot->id;
                                         $label = 'Edit mailshot';
                                         $addAction($target_edit, $label);
-                                        $target_cancel = 'administrator/index.php?option=com_ra_mailman&task=mailshot.discard&mailshot_id=' . (int) $last_mailshot->id;
-                                        $addAction($target_cancel, 'Discard', 'Discard this mailshot? All its data will be permanently lost.');         
+                                        $addTaskAction('mailshot.discard', ['mailshot_id' => (int) $last_mailshot->id], 'Discard', 'Discard this mailshot? All its data will be permanently lost.');         
                                     } else {
                                         $target_edit .= '&id=0';
                                         $label = 'Create mailshot';
@@ -212,13 +227,13 @@ $canEdit = $this->user->authorise('core.edit', 'com_ra_mailman');
                                     $addAction('images/com_ra_mailman/' . $last_mailshot->attachment, 'View attachment');
                                 }
                                 if (is_null($last_mailshot->processing_started)) {
-                                    $addAction('administrator/index.php?option=com_ra_mailman&task=mailshot.send&menu_id=' . (int) $this->menu_id . '&mailshot_id=' . (int) $last_mailshot->id . '&total=' . (int) $count_subscribers, 'Send');
+                                    $addTaskAction('mailshot.send', ['menu_id' => (int) $this->menu_id, 'mailshot_id' => (int) $last_mailshot->id, 'total' => (int) $count_subscribers], 'Send');
                                     if ($item->emails_outstanding == 0) {
                                         $actions[] = '<button type="button" class="dropdown-item" onclick="raMailmanOpenSchedule(' . (int) $last_mailshot->id . ', ' . (int) $count_subscribers . ', \'' . rtrim(Uri::root(), '/') . '/administrator/index.php\', \'' . htmlspecialchars(addslashes((string) $last_mailshot->send_after), ENT_QUOTES, 'UTF-8') . '\')">Schedule</button>';
                                     }
                                 } else {
                                     $outstanding = (int) $this->mailHelper->countSubscribersOutstanding($last_mailshot->id);
-                                    $addAction('administrator/index.php?option=com_ra_mailman&task=mailshot.send&menu_id=' . (int) $this->menu_id . '&mailshot_id=' . (int) $last_mailshot->id . '&total=' . (int) $count_subscribers, 'Resend to ' . $outstanding);
+                                    $addTaskAction('mailshot.send', ['menu_id' => (int) $this->menu_id, 'mailshot_id' => (int) $last_mailshot->id, 'total' => (int) $count_subscribers], 'Resend to ' . $outstanding);
                                 }
                             }
                             if ($item->state == 1) {
@@ -317,7 +332,7 @@ $canEdit = $this->user->authorise('core.edit', 'com_ra_mailman');
                                         $actions[] = '<button type="button" class="dropdown-item" onclick="raMailmanOpenSchedule(' . (int) $last_mailshot->id . ', ' . (int) $count_subscribers . ', \'' . rtrim(Uri::root(), '/') . '/administrator/index.php\', \'' . htmlspecialchars(addslashes((string) $last_mailshot->send_after), ENT_QUOTES, 'UTF-8') . '\')">Edit schedule</button>';
                                     }
                                     if ($item->emails_outstanding > 0 && (($canEdit) || ($isAuthor))) {
-                                        $addAction('administrator/index.php?option=com_ra_mailman&task=mailshot.cancelSending&mailshot_id=' . (int) $last_mailshot->id . '&return=mail_lsts', 'Cancel mailshot');
+                                        $addTaskAction('mailshot.cancelSending', ['mailshot_id' => (int) $last_mailshot->id, 'return' => 'mail_lsts'], 'Cancel mailshot');
                                     }
                                     echo '<td>';
                                     if ($actions) {

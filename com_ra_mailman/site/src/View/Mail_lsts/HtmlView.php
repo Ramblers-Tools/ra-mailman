@@ -96,13 +96,11 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
         $subscription = $this->toolsHelper->getItem($sql);
         if ($list_type == 'Open') {
             if (is_null($subscription)) {
-                $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe' . '&menu_id=' . $this->menu_id;
                 $caption = 'Subscribe';
                 $colour = '0583';  // light green
             } else {
 //                echo "View: state $subscription->state<br>";
                 if ($subscription->state == 0) {
-                    $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe' . '&menu_id=' . $this->menu_id;
                     $caption = 'Re-subscribe';
                     $colour = '0555';  // dark green
                 }
@@ -111,25 +109,24 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
         // For unsubscribing, we don't care if the list is open or closed
         if (!is_null($subscription)) {
             if ($subscription->state > 0) {
-                $target = 'index.php?option=com_ra_mailman&task=mail_lst.unsubscribe&menu_id=' . $this->menu_id . '&list_id=';
                 $caption = 'Un-subscribe';
-                $colour = 'rosycheeks';
-                return $this->toolsHelper->buildButton($target . $list_id . '&user_id=' . $this->user->id, $caption, False, $colour);
+                $colour = 'red';
+                return $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mail_lst.unsubscribe', $caption,
+                        ['list_id' => (int) $list_id, 'user_id' => (int) $this->user->id], $colour, 'adminForm');
             }
         }
         if ($list_type == 'Open') {
             if (is_null($subscription)) {
-                $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe' . '&menu_id=' . $this->menu_id;
                 $caption = 'Subscribe';
                 $colour = 'sunset';
             } else {
                 if ($subscription->state == 0) {
-                    $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe' . '&menu_id=' . $this->menu_id;
                     $caption = 'Re-subscribe';
-                    $colour = 'sunrise';
+                    $colour = 'darkgreen';
                 }
             }
-            return $this->toolsHelper->buildButton($target . '&list_id=' . $list_id . '&user_id=' . $this->user->id, $caption, False, $colour);
+            return $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mail_lst.subscribe', $caption,
+                    ['list_id' => (int) $list_id, 'user_id' => (int) $this->user->id], $colour, 'adminForm');
         } else {
             return '';
         }
@@ -245,7 +242,6 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
     protected function sendButton($last_mailshot, $count_subscribers) {
         //      print_r($last_mailshot);
         //      echo '<br>';
-        $target_send = 'index.php?option=com_ra_mailman&task=mailshot.send&menu_id=' . $this->menu_id . '&mailshot_id=';
         if (($last_mailshot->id > 0) AND is_null($last_mailshot->date_sent)) {
             if ($last_mailshot->attachment != '') {
                 $attachments = array_values(array_filter(array_map('trim', explode(',', $last_mailshot->attachment))));
@@ -255,15 +251,14 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
                     echo $this->toolsHelper->buildLink($target, $label, True);
                 }
             }
-            $target = $target_send . $last_mailshot->id . '&total=' . $count_subscribers;
-//                                           $target = 'administrator/index.php?option=com_ra_mailman&task=mailshot.send&mailshot_id='  . '&menu_id=' . $this->menu_id;
             if (is_null($last_mailshot->processing_started)) {
                 $label = 'Send Now';
             } else {
                 $count = $this->mailHelper->countSubscribersOutstanding($last_mailshot->id);
                 $label = 'Resend to ' . $count;
             }
-            return $this->toolsHelper->buildButton($target, $label, False);
+            return $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mailshot.send', $label,
+                    ['mailshot_id' => (int) $last_mailshot->id, 'total' => (int) $count_subscribers], 'granite', 'adminForm');
         }
     }
 
@@ -277,17 +272,16 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
     }
 
     protected function discardButton($last_mailshot) {
-        $target = 'index.php?option=com_ra_mailman&task=mailshot.discard&mailshot_id=' . $last_mailshot->id;
-        $html = '<a class="link-button button-p0186" href="' . Route::_($target) . '" ';
-        $html .= 'onclick="return confirm(\'Discard this mailshot? All its data will be permanently lost.\');">';
-        $html .= 'Discard</a>';
-        return $html;
+        // POST via adminForm, with its token. buildTaskButton has no confirm, so ask first
+        $html = $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mailshot.discard', 'Discard',
+                ['mailshot_id' => (int) $last_mailshot->id], 'red', 'adminForm');
+        return str_replace(' onclick="', ' onclick="if(!confirm(\'Discard this mailshot? All its data will be permanently lost.\')){return false;}', $html);
     }
 
     protected function cancelButton($list_id) {
         if ($this->mailHelper->isAuthor($list_id)) {
-            $target = 'index.php?option=com_ra_mailman&task=mailshot.cancelSending&mailshot_id=' . $this->mailHelper->lastMailshot($list_id)->id;
-            return $this->toolsHelper->buildButton($target, 'Cancel sending', False, 'red');
+            return $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mailshot.cancelSending', 'Cancel sending',
+                    ['mailshot_id' => (int) $this->mailHelper->lastMailshot($list_id)->id], 'red', 'adminForm');
         }
     }
 

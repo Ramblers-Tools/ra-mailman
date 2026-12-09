@@ -20,6 +20,8 @@
  * 21/09/26 CB Functions for showing orphaned records
  * 28/11/26 CB blockedUsers: Purge buttons use buildTaskButton (POST with token)
  * 25/09/26 CB showSubscriptionsNoList: show group code
+ * 09/12/26 CB checkDatabase removed: superseded by com_ra_tools reports.checkDatabase
+ * 09/12/26 CB recentMailshots Cancel / Force Send and duffProfiles Purge All use buildTaskButton (POST with token)
  */
 
 namespace Ramblers\Component\Ra_mailman\Administrator\Controller;
@@ -186,314 +188,6 @@ class ReportsController extends FormController {
         return $sql;
     }
 
-    public function checkDatabase() {
-        ToolBarHelper::title($this->prefix . 'Checking database');
-        echo $this->breadcrumbs . '<br>';
-//  See if any Subscription without a List
-        $sql = "SELECT count(*) FROM #__ra_mail_subscriptions AS ms ";
-        $sql .= "LEFT JOIN #__ra_mail_lists as ml ON ml.id = ms.list_id ";
-        $sql .= "WHERE ml.id IS NULL ";
-        $count = $this->toolsHelper->getValue($sql);
-        if ($count == 0) {
-            echo 'All subscriptions have a matching List<br>';
-        } else {
-//           echo 'Subscriptions found, no matching User<br>';
-            $sql = 'SELECT ms.id, ms . list_id, ms . user_id, ms . record_type, ms . method_id, ms.created ';
-            $sql .= 'FROM #__ra_mail_subscriptions AS ms ';
-            $sql .= ' '; // LEFT JOIN #__users as u ON u.id = ms.user_id ';
-            $sql .= 'LEFT JOIN #__ra_mail_lists as ml ON ml.id = ms.list_id ';
-            $sql .= 'WHERE ml.id IS NULL ';
-            $sql .= 'ORDER BY ms.user_id';
-
-            $this->toolsHelper->showQuery($sql);
-//            if ($this->toolsHelper->isSuperuser()) {
-//                $target = 'administrator/index.php?option=com_ra_mailman&task=reports.duffProfiles&mode=P';
-//                echo $this->toolsHelper->buildButton($target, 'Purge All', false, 'red');
-//            }
-        }
-//  See if any Subscription without a User
-        $sql = "SELECT count(*) FROM #__ra_mail_subscriptions AS ms ";
-        $sql .= "LEFT JOIN #__users as u ON u.id = ms.user_id ";
-        $sql .= "WHERE u.id IS NULL ";
-        $count = $this->toolsHelper->getValue($sql);
-        if ($count == 0) {
-            echo 'All subscriptions have a matching User<br>';
-        } else {
-            echo '<h4>' . $count . ' Subscriptions found, no matching User</h4>';
-            /*
-              $sql = 'SELECT ml.name, ms.id, ms.user_id, ms.record_type, ms.method_id, ms.created ';
-              $sql .= 'FROM #__ra_mail_subscriptions AS ms ';
-              $sql .= 'LEFT JOIN #__users as u ON u.id = ms.user_id ';
-              $sql .= 'LEFT JOIN #__ra_mail_lists as ml ON ml.id = ms.list_id ';
-              $sql .= 'WHERE u.id IS NULL ';
-              $sql .= 'ORDER BY ml.name,ms.user_id';
-              $this->toolsHelper->showSql($sql);
-             */
-            if ($this->toolsHelper->isSuperuser()) {
-                $sql = 'SELECT ms.id ';
-                $sql .= 'FROM #__ra_mail_subscriptions AS ms ';
-                $sql .= 'LEFT JOIN #__users as u ON u.id = ms.user_id ';
-                $sql .= 'WHERE u.id IS NULL ';
-                $this->toolsHelper->getRows($sql);
-                $rows = $this->toolsHelper->getRows($sql);
-                foreach ($rows as $row) {
-                    $sql = 'DELETE FROM  #__ra_mail_subscriptions_audit ';
-                    $sql .= 'WHERE object_id=' . $row->id;
-//                   echo $sql . '<br>';
-                    $this->toolsHelper->executeCommand($sql);
-                    $sql = 'DELETE FROM #__ra_mail_subscriptions WHERE id=' . $row->id;
-//                   echo $sql . '<br>';
-                    $this->toolsHelper->executeCommand($sql);
-                }
-                echo '... records deleted<br>';
-            }
-        }
-//  See if any Subscription without a profile
-        $sql = "SELECT count(*) FROM #__ra_mail_subscriptions AS ms ";
-        $sql .= "LEFT JOIN #__ra_profiles as p ON p.id = ms.user_id ";
-        $sql .= "WHERE p.id IS NULL ";
-        $count = $this->toolsHelper->getValue($sql);
-        if ($count == 0) {
-            echo 'All subscriptions have a matching profile<br>';
-        } else {
-            echo '<h4>' . $count . ' Subscriptions found, no matching Profile</h4>';
-
-            if ($this->toolsHelper->isSuperuser()) {
-                $sql = 'SELECT ms.id ';
-                $sql .= 'FROM #__ra_mail_subscriptions AS ms ';
-                $sql .= 'LEFT JOIN #__ra_profiles as p ON p.id = ms.user_id ';
-                $sql .= 'WHERE p.id IS NULL ';
-                $this->toolsHelper->getRows($sql);
-                $rows = $this->toolsHelper->getRows($sql);
-                foreach ($rows as $row) {
-                    $sql = 'DELETE FROM  #__ra_mail_subscriptions_audit ';
-                    $sql .= 'WHERE object_id=' . $row->id;
-//                   echo $sql . '<br>';
-                    $this->toolsHelper->executeCommand($sql);
-                    $sql = 'DELETE FROM #__ra_mail_subscriptions WHERE id=' . $row->id;
-//                   echo $sql . '<br>';
-                    $this->toolsHelper->executeCommand($sql);
-                }
-                echo '... records deleted<br>';
-            }
-        }
-//      If com_ra_members is present, profiles may be present without an email/User record
-//  See if any Profiles without a User
-        $sql = "SELECT count(*) FROM #__ra_profiles AS p ";
-        $sql .= "LEFT JOIN `#__users` as u on u.id = p.id ";
-        $sql .= "WHERE u.id IS NULL ";
-//        echo $sql . '<br>';
-        $count = $this->toolsHelper->getValue($sql);
-        if ($count == 0) {
-            echo 'All profiles have a matching User<br>';
-        } else {
-            echo $count . ' Unmatched users found<br>';
-
-            echo '<h4>Users not found, Profiles present</h4>';
-            $sql = "SELECT p.member_id, p.home_group, p.membershipNumber, p.preferred_name,p.created ";
-            $sql .= "FROM #__ra_profiles AS p ";
-            $sql .= 'LEFT JOIN #__users AS u ON u.id = p.id ';
-            $sql .= 'WHERE u.id IS NULL AND p.membershipNumber IS NULL ';
-            $sql .= 'ORDER BY p.membershipNumber, p.home_group, p.preferred_name';
-            $rows = $this->toolsHelper->getRows($sql);
-            if ($rows) {
-                echo '<h4>Profiles without a membershipNumber</h4>';
-                $table = new ToolsTable();
-                $table->add_header("Group,Member No, Preferred Name,Created,Member id,Action");
-
-                foreach ($rows as $row) {
-                    $table->add_item($row->home_group);
-                    $table->add_item($row->membershipNumber);
-                    $table->add_item($row->preferred_name);
-                    $table->add_item($row->created);
-                    $table->add_item($row->member_id);
-                    // See if a matching user can be found
-                    $sql_lookup = 'SELECT id from #__users WHERE name=' . $this->db->quote($row->preferred_name);
-                    $user_id = $this->toolsHelper->getValue($sql_lookup);
-                    if ($user_id) {
-                        $sql_update = 'UPDATE #__ra_profiles SET id=' . $user_id;
-                        $sql_update .= ' WHERE preferred_name=' . $this->db->quote($row->preferred_name);
-                        //                    $this->toolsHelper->executeCommand($sql_update);
-                        $table->add_item($sql_update . ' ' . $user_id);
-                    }
-                    $table->generate_line();
-                }
-                $table->generate_table();
-                echo $this->toolsHelper->rows . ' records found<br>';
-            } else {
-                echo 'All profiles have a membershipNumber<br>';
-            }
-        }
-//  See if any Users without a Profile
-        $sql = "SELECT count(*) FROM #__users AS u ";
-        $sql .= "LEFT JOIN `#__ra_profiles` as p on p.id = u.id ";
-        $sql .= "WHERE p.id IS NULL ";
-//        echo $sql . '<br>';
-        $count = $this->toolsHelper->getValue($sql);
-        if ($count == 0) {
-            echo 'All users have a matching Profile<br>';
-        } else {
-            echo '<h4>Users without a Profile record</h4>';
-            $sql = "SELECT u.id, u.name, u.email, u.registerDate, u.lastvisitDate ";
-            $sql .= "FROM #__users AS u ";
-            $sql .= "LEFT JOIN `#__ra_profiles` as p on p.id = u.id ";
-            $sql .= "WHERE p.id IS NULL ";
-            $sql .= "order by u.id";
-            $rows = $this->toolsHelper->getRows($sql);
-            $table = new ToolsTable();
-            $table->add_header("ID,Name,Email,Registered,Last Visit");
-
-            foreach ($rows as $row) {
-                $table->add_item($row->id);
-                $table->add_item($row->name);
-                $table->add_item($row->email);
-                $table->add_item($row->created);
-                $table->generate_line();
-            }
-            $table->generate_table();
-            echo $this->toolsHelper->rows . ' records found<br>';
-//            if ($this->toolsHelper->isSuperuser()) {
-//                $target = 'administrator/index.php?option=com_ra_mailman&task=reports.duffProfiles&mode=P';
-//                echo $this->toolsHelper->buildButton($target, 'Purge All', false, 'red') . '<br>';
-//            }
-        }
-//  See if any Profiles with user_id =0
-        $sql = 'SELECT count(*) FROM #__ra_profiles ';
-        $sql .= 'WHERE id =0 ';
-        $count = $this->toolsHelper->getValue($sql);
-        if ($count == 0) {
-            echo 'No profiles with id=0<br>';
-        } else {
-            echo 'Profiles found without user id<br>';
-            $target = 'administrator/index.php?option=com_ra_mailman&task=profile.purgeProfile&id=';
-            $sql = "SELECT p.id, p.home_group, p.preferred_name ";
-            $sql .= "FROM #__ra_profiles AS p ";
-            $sql .= "WHERE p.id=0 ";
-            $sql .= "ORDER BY p.id";
-            $table = new ToolsTable();
-            $table->add_header("ID,Group,Name");
-            $rows = $this->toolsHelper->getRows($sql);
-            foreach ($rows as $row) {
-                $table->add_item($row->id);
-                $table->add_item($row->home_group);
-                $table->add_item($row->preferred_name);
-            }
-            $table->generate_table();
-        }
-
-// Find any Users without a Preferred Name
-
-        $sql = 'SELECT u.id, u.name, u.email, u.registerDate, u.lastvisitDate ';
-        $sql .= 'FROM `#__users` as u ';
-        $sql .= 'INNER JOIN #__ra_profiles AS p on p.id = u.id ';
-        $sql .= 'WHERE (p.preferred_name IS NULL) ';
-        $sql .= 'OR  (p.preferred_name= "") ';
-        $sql .= 'ORDER BY u.id';
-        $target_purge = 'administrator/index.php?option=com_users&view=users';
-        $target_edit = 'administrator/index.php?option=com_ra_mailman&task=profile.create&id=';
-        $rows = $this->toolsHelper->getRows($sql);
-        if ($rows) {
-            echo '<h4>Users without a Preferred Name</h4>';
-            $table = new ToolsTable();
-            $table->add_header("ID,Name,email,Registered,Last visit");
-            foreach ($rows as $row) {
-                $table->add_item($row->id);
-                $table->add_item($row->name);
-                $table->add_item($row->email);
-                $table->add_item($row->registerDate);
-                $table->add_item($row->lastvisitDate);
-                $table->generate_line();
-            }
-            $table->generate_table();
-        } else {
-            echo 'All profile records have a value for Preferred Name<br>';
-        }
-
-// Check for Profiles with duplicated name
-
-        $sql = 'SELECT home_group, preferred_name, count(id) ';
-        $sql .= 'FROM #__ra_profiles GROUP BY home_group, preferred_name ';
-        $sql .= 'HAVING COUNT(id) > 1 ';
-        $sql .= 'ORDER BY preferred_name';
-//        echo "$sql<br>";
-//        $this->toolsHelper->showSql($sql);
-        $rows = $this->toolsHelper->getRows($sql);
-
-        if (count($rows) == 0) {
-            echo 'No duplicate names found for Profile records<br>';
-        } else {
-            echo '<h4>Profile records with duplicated names</h4>';
-            $table = new ToolsTable();
-            $table->add_header('id,Member id, Membership No,Group,Preferred name,Real name,Email');
-            foreach ($rows as $row) {
-
-                $sql_user = 'SELECT p.id, p.member_id, p.membershipNumber, u.name, u.email ';
-                $sql_user .= 'FROM #__ra_profiles AS p ';
-                $sql_user .= 'LEFT JOIN #__users AS u ON u.id = p.id ';
-                $sql_user .= 'WHERE p.preferred_name="' . $row->preferred_name . '"';
-//               echo "$sql_user<br>";
-                $users = $this->toolsHelper->getRows($sql_user);
-                foreach ($users as $user) {
-                    $table->add_item($user->id);
-                    $table->add_item($row->member_id);
-                    $table->add_item($row->membershipNumber);
-                    $table->add_item($row->home_group);
-                    $table->add_item($row->preferred_name);
-                    $table->add_item($user->name);
-                    $table->add_item($user->email);
-                    $table->generate_line();
-                }
-            }
-            $table->generate_table();
-            echo '<p style="color:red">Please edit the User records and change the name</p>';
-        }
-
-//Find any Users set to receive system emails
-
-        $sql = 'SELECT u.id, u.name, u.email, u.registerDate, u.lastvisitDate ';
-        $sql .= 'FROM `#__users` as u ';
-        $sql .= 'INNER JOIN #__ra_profiles AS p on p.id = u.id ';
-        $sql .= 'WHERE u.sendEmail =1 ';
-        $sql .= 'ORDER BY u.id';
-        $target_purge = 'administrator/index.php?option=com_users&view=users';
-        $target_edit = 'administrator/index.php?option=com_ra_mailman&task=profile.create&id=';
-        $rows = $this->toolsHelper->getRows($sql);
-        if ($rows) {
-            echo '<h4>Users receiving system emails</h4>';
-            $table = new ToolsTable();
-            $table->add_header("ID,Name,email,Registered,Last visit");
-            foreach ($rows as $row) {
-                $table->add_item($row->id);
-                $table->add_item($row->name);
-                $table->add_item($row->email);
-                $table->add_item($row->registerDate);
-                $table->add_item($row->lastvisitDate);
-                $table->generate_line();
-            }
-            $table->generate_table();
-        } else {
-            echo 'No Users can receive system emails<br>';
-        }
-
-// see if any unlinked records for usergroup_map
-        $sql = 'SELECT m.user_id, m.group_id, u.name, u.username ';
-        $sql .= 'FROM #__user_usergroup_map as m ';
-        $sql .= 'LEFT JOIN #__users as u ON u.id = m.user_id ';
-        $sql .= 'WHERE u.id IS NULL ';
-        $sql .= 'ORDER BY u.id ';
-
-        $rows = $this->toolsHelper->getRows($sql);
-        foreach ($rows as $row) {
-            $this->toolsHelper->showQuery($sql);
-            $sql = 'DELETE FROM  #__user_usergroup_map WHERE user_id=' . $row->user_id;
-            $sql .= ' AND group_id=' . (int) $row->group_id;
-            echo $sql . '<br>';
-            $this->toolsHelper->executeCommand($sql);
-        }
-
-        echo $this->toolsHelper->backButton($this->back);
-    }
-
     public function cancel($key = null, $urlVar = null) {
         $this->setRedirect('index.php?option=com_ra_tools&view=dashboard');
     }
@@ -530,6 +224,13 @@ class ReportsController extends FormController {
         echo $this->breadcrumbs;
         $mode = $this->app->input->getWord('mode', 'D');
         if ($mode == 'P') {
+            // Purging changes the database: POST with token, Super Users only
+            $this->checkToken();
+            if (!$this->toolsHelper->isSuperuser()) {
+                echo 'Only a Super User can purge profiles<br>';
+                echo $this->toolsHelper->backButton($this->back);
+                return;
+            }
             $userHelper = new UserHelper;
             $userHelper->purgeProfiles();
             echo $this->toolsHelper->backButton($this->back);
@@ -563,8 +264,7 @@ class ReportsController extends FormController {
             }
             $objTable->generate_table();
             if ($this->toolsHelper->isSuperuser()) {
-                $target = 'administrator/index.php?option=com_ra_mailman&task=reports.duffProfiles&mode=P';
-                echo $this->toolsHelper->buildButton($target, 'Purge All', false, 'red');
+                echo $this->toolsHelper->buildTaskButton('com_ra_mailman', 'reports.duffProfiles', 'Purge All', ['mode' => 'P'], 'red');
             }
         }
 //  See if any Profiles with user_id =0
@@ -807,14 +507,10 @@ class ReportsController extends FormController {
             }
 
             if ($status === 2 || $status === 3) {
-                $target = 'administrator/index.php?option=com_ra_mailman&task=mailshot.cancelSending&mailshot_id=';
-                $target .= $row->mailshot_id . '&total=' . $actually_outstanding;
-                $target .= '&scope=' . $this->scope;
-                $link = $this->toolsHelper->buildButton($target, 'Cancel', false, 'red');
-
-                $target = 'administrator/index.php?option=com_ra_mailman&task=mailshot.send&force=Y';
-                $target .= '&mailshot_id=' . $row->mailshot_id;
-                $link .= $this->toolsHelper->buildButton($target, 'Force Send');
+                $link = $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mailshot.cancelSending', 'Cancel',
+                        ['mailshot_id' => (int) $row->mailshot_id, 'total' => (int) $actually_outstanding, 'scope' => (string) $this->scope], 'red');
+                $link .= $this->toolsHelper->buildTaskButton('com_ra_mailman', 'mailshot.send', 'Force Send',
+                        ['mailshot_id' => (int) $row->mailshot_id, 'force' => 'Y']);
             }
 
             if ($status === 3) {

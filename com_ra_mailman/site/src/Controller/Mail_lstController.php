@@ -19,6 +19,7 @@
  * 12/02/25 CB replace getIdentity with Factory::getApplication()->getSession()->get('user')
  * 17/02/25 CB don't check helper:canDo before unsubscribing
  * 25/08/25 CB redirect to main menu
+ * 09/12/26 CB subscribe, unsubscribe, renew: POST with token; only for yourself unless core.edit/core.create; renew fixed
  */
 
 namespace Ramblers\Component\Ra_mailman\Site\Controller;
@@ -240,11 +241,12 @@ class Mail_lstController extends BaseController {
          * new_user_id will be the same as the currently logged on user, and control will be
          * passed back to there; else from view list_select when the current user must be a Manager.
          */
+        $this->checkToken();
         $objApp = Factory::getApplication();
         $list_id = (int) $objApp->input->getCmd('list_id', '');
-        $user_id = (int) $objApp->input->getCmd('user_id', '0');
+        // A user can only renew their own subscription
+        $user_id = (int) Factory::getApplication()->getSession()->get('user')->id;
         $menu_id = (int) $objApp->input->getCmd('Itemid', 0);
-        //die("Mail_lst/Controller: list=$list_id,  current_user=$current_user_id," . ToolsHelper::canDo('com_ra_mailman'));
 
         if ($user_id == 0) {
             Factory::getApplication()->enqueueMessage('You must log in to access this function', 'error');
@@ -253,8 +255,8 @@ class Mail_lstController extends BaseController {
 //            Factory::getApplication()->enqueueMessage('User=' . $new_user_id, 'notice');
 //            Factory::getApplication()->enqueueMessage(ToolsHelper::canDo('com_ra_mailman'), 'notice');
             $objSubscription = new SubscriptionHelper;
-            $objSubscription->list_id = $row->list_id;
-            $objSubscription->user_id = $row->user_id;
+            $objSubscription->list_id = $list_id;
+            $objSubscription->user_id = $user_id;
             $objSubscription->getData();
 //            $date = Factory::getDate('now', Factory::getConfig()->get('offset'));
 //            $objSubscription->reminder_sent = $date->toSql(true);
@@ -422,16 +424,19 @@ class Mail_lstController extends BaseController {
          * new_user_id will be the same as the currently logged on user, and control will be
          * passed back to there; else from view list_select when the current user must be a Manager.
          */
+        $this->checkToken();
         $objApp = Factory::getApplication();
         $list_id = (int) $objApp->input->getCmd('list_id', '');
         $new_user_id = (int) $objApp->input->getCmd('user_id', '0');
         $menu_id = (int) $objApp->input->getCmd('Itemid', 0);
         $current_user_id = Factory::getApplication()->getSession()->get('user')->id;
-        //die("Mail_lst/Controller: list=$list_id,  current_user=$current_user_id," . ToolsHelper::canDo('com_ra_mailman'));
+        $callback = 'mail_lsts';
 
         if ($current_user_id == 0) {
             Factory::getApplication()->enqueueMessage('You must log in to access this function', 'error');
             // throw new \Exception('You must log in to access this function', 401);
+        } elseif (!$this->canActForUser($new_user_id)) {
+            Factory::getApplication()->enqueueMessage('You are not authorised to subscribe another user', 'error');
         } else {
 //            Factory::getApplication()->enqueueMessage('User=' . $new_user_id, 'notice');
 //            Factory::getApplication()->enqueueMessage(ToolsHelper::canDo('com_ra_mailman'), 'notice');
@@ -487,7 +492,20 @@ class Mail_lstController extends BaseController {
         }
     }
 
+    /**
+     * A user may always act for themselves; acting for someone else (view list_select,
+     * after a Manager has created a new user) needs core.edit or core.create
+     */
+    private function canActForUser(int $user_id): bool {
+        $user = Factory::getApplication()->getSession()->get('user');
+        if ($user_id === (int) $user->id) {
+            return true;
+        }
+        return $user->authorise('core.edit', 'com_ra_mailman') || $user->authorise('core.create', 'com_ra_mailman');
+    }
+
     public function unsubscribe() {
+        $this->checkToken();
         $objApp = Factory::getApplication();
         $list_id = (int) $objApp->input->getCmd('list_id', '');
         $new_user_id = (int) $objApp->input->getCmd('user_id', '0');
@@ -497,6 +515,8 @@ class Mail_lstController extends BaseController {
         if ($current_user_id == 0) {
             Factory::getApplication()->enqueueMessage('You must log in to access this function', 'error');
             //throw new \Exception('You must log in to access this function', 401);
+        } elseif (!$this->canActForUser($new_user_id)) {
+            Factory::getApplication()->enqueueMessage('You are not authorised to unsubscribe another user', 'error');
         } else {
 //            Factory::getApplication()->enqueueMessage('User=' . $user_id, 'notice');
 //            if (ToolsHelper::canDo('com_ra_mailman') === true) {

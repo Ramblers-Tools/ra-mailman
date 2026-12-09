@@ -91,14 +91,13 @@ echo $breadcrumbs;
                             // Get the owner of this list - cannot change this from here
                             $owner_id = $objMailHelper->getOwner_id($this->list_id);
                             // See if this user is currently subscribed
-                            $target = '/administrator/index.php?option=com_ra_mailman&task=mail_lst.';
                             if ($item->sub_id) {
 //                         if ($subscription = $objMailHelper->getSubscription($this->list_id, $item->id)) {
                                 if ($item->state == 0) {
                                     $label = 'Re-instate';
                                     $access = '';
                                     $method = '';
-                                    $colour = 'sunrise';
+                                    $colour = 'darkgreen';
                                 } else {
                                     // This user is subscribed to this list
                                     if ($this->record_type > $item->record_type) {
@@ -114,7 +113,7 @@ echo $breadcrumbs;
                                             $label = 'Revoke';
                                         }
                                         $action = 'un';
-                                        $colour = 'rosycheeks';
+                                        $colour = 'red';
                                     }
                                     $access = $item->Access;
                                     $method = $item->Method;
@@ -132,8 +131,7 @@ echo $breadcrumbs;
                                 $colour = 'sunset';
                                 $check_visible = true;
                             }
-                            $target .= $action . 'subscribe&list_id=' . $this->list_id . '&callback=user_select';
-                            $target .= '&record_type=' . $this->record_type . '&user_id=' . $item->id;
+                            $task = 'mail_lst.' . $action . 'subscribe';
                             if (JDEBUG) {
                                 $action .= $item->id;
                             }
@@ -171,7 +169,10 @@ echo $breadcrumbs;
                                 if (($owner_id == $item->id)) {
                                     echo '<b>Owner</b>';
                                 } else {
-                                    echo $this->objHelper->buildButton($target, $label, false, $colour);
+                                    // POST via adminForm, with its token
+                                    echo $this->objHelper->buildTaskButton('com_ra_mailman', $task, $label,
+                                            ['list_id' => (int) $this->list_id, 'callback' => 'user_select', 'record_type' => (int) $this->record_type, 'user_id' => (int) $item->id],
+                                            $colour, 'adminForm');
                                 }
                                 echo '</td>';
 

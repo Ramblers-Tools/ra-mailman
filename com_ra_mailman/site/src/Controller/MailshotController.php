@@ -17,6 +17,7 @@
  * 01/06/25 CB show final_message, not body
  * 14/08/25 CB new send
  * 20/10/25 CB correct updateOutstanding
+ * 09/12/26 CB send, cancelSending, discard: POST with token; send only by a list Author
  */
 
 namespace Ramblers\Component\Ra_mailman\Site\Controller;
@@ -42,19 +43,22 @@ use Ramblers\Component\Ra_tools\Site\Helpers\ToolsTable;
 class MailshotController extends FormController {
 
     public function send() {
+        $this->checkToken();
         $objApp = Factory::getApplication();
-        $mailshot_id = $objApp->input->getInt('mailshot_id', '');
-        $total = $objApp->input->getInt('total', '');
+        $mailshot_id = $objApp->input->getInt('mailshot_id', 0);
+        $total = $objApp->input->getInt('total', 0);
         $user_id = Factory::getApplication()->getSession()->get('user')->id;
+        $mailHelper = new Mailhelper;
+        $list_id = (int) (new ToolsHelper)->getValue('SELECT mail_list_id FROM #__ra_mail_shots WHERE id=' . $mailshot_id);
         if ($user_id == 0) {
             Factory::getApplication()->enqueueMessage('You must be logged in to access this function', 'error');
+        } elseif (($list_id === 0) || !$mailHelper->isAuthor($list_id)) {
+            $objApp->enqueueMessage('You are not authorised to send this mailshot', 'error');
         } else {
-            $mailHelper = new Mailhelper;
-            $params = ComponentHelper::getParams('com_ra_mailman');
-            $max_emails = $params->get('max_emails', 120);
-            $max_online_send = $params->get('max_online_send', 100);
             $mailHelper->send($mailshot_id, $total);
-            Factory::getApplication()->enqueueMessage($objMailHelper->message, 'notice');
+            if ($mailHelper->message != '') {
+                $objApp->enqueueMessage($mailHelper->message, 'notice');
+            }
         }
 
         $this->setRedirect('index.php?option=com_ra_mailman&view=mail_lsts');
@@ -77,6 +81,7 @@ class MailshotController extends FormController {
     }
 
     public function cancelSending() {
+        $this->checkToken();
         $objApp = Factory::getApplication();
         $toolsHelper = new ToolsHelper;
         $mailshot_id = $objApp->input->getInt('mailshot_id', 0);
@@ -110,6 +115,7 @@ class MailshotController extends FormController {
     }
 
     public function discard() {
+        $this->checkToken();
         $objApp = Factory::getApplication();
         $toolsHelper = new ToolsHelper;
         $mailshot_id = $objApp->input->getInt('mailshot_id', 0);

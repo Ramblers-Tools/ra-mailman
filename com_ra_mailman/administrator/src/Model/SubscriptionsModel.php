@@ -157,7 +157,7 @@ class SubscriptionsModel extends ListModel {
         // Filter by list
         $list_id = $this->getState('filter.list_id');
         if ($list_id != '') {
-            $query->where('l.id = ' . $list_id);
+            $query->where('l.id = ' . (int) $list_id);
         }
 
         $activeListId = (int) $this->getState('filter.active_list_id', 0);
@@ -168,7 +168,7 @@ class SubscriptionsModel extends ListModel {
         // Filter by method
         $method_id = $this->getState('filter.method_id');
         if ($method_id != '') {
-            $query->where('a.method_id = ' . $method_id);
+            $query->where('a.method_id = ' . (int) $method_id);
         }
 
         // Filter by published state

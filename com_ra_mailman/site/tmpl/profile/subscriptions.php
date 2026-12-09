@@ -40,8 +40,6 @@ $table = new ToolsTable();
 $table->add_header(',Group,Title,Expiry date,Reminder, Action');
 
 $target_info = 'index.php?option=com_ra_mailman&task=profile.showSubscriptionDetails&menu_id=' . $this->menu_id . '&id=';
-$target_renew = 'index.php?option=com_ra_mailman&task=mail_lst.renew&Itemid=' . $this->menu_id;
-$target_renew .= '&user_id=' . $this->user->id . '&list_id=';
 
 $sql = 'SELECT s.id, s.list_id, ';
 $sql .= 'u.name AS `Subscriber`, ';
@@ -73,7 +71,9 @@ if ($toolsHelper->rows == 0) {
         $table->add_item(HTMLHelper::_('date', $row->expiry_date, 'd-M-Y')); // $pretty_date = HTMLHelper::_('date', $row->expiry_date, 'd-M-Y');
         $table->add_item(HTMLHelper::_('date', $row->reminder_sent, 'd-M-Y'));
         $details = $toolsHelper->buildButton($target_info . $row->id, 'Details');
-        $details .= $toolsHelper->buildButton($target_renew . $row->list_id, 'Renew');
+        // Renew changes the database: POST with token
+        $details .= $toolsHelper->buildTaskButton('com_ra_mailman', 'mail_lst.renew', 'Renew',
+                ['list_id' => (int) $row->list_id, 'Itemid' => (int) $this->menu_id]);
         $table->add_item($details);
         $table->generate_line();
         $count++;

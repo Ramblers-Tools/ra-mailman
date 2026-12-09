@@ -64,6 +64,13 @@ class DataloadController extends FormController {
     public function continue() {
         // Invoked from view process id processing is set to 0
         // sets flag to 1, returns to the same view
+        // Processing creates users and subscriptions: POST with token, core.create needed
+        $this->checkToken();
+        if (!$this->app->getIdentity()->authorise('core.create', 'com_ra_mailman')) {
+            $this->app->enqueueMessage('You are not authorised to import members', 'error');
+            $this->setRedirect('index.php?option=com_ra_mailman&view=dataload');
+            return;
+        }
         $data = $this->app->getUserState('com_ra_mailman.edit.upload.data', array());
         $data['processing'] = '1';
         $this->app->setUserState('com_ra_mailman.edit.upload.data', $data);

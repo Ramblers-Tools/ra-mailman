@@ -23,6 +23,7 @@
  * 14/11/25 CB callback to recipients
  * 06/05/26 CB cancelSending function
  * 20/05/26 CB correct cancelSending
+ * 09/12/26 CB send, cancelSending, discard: POST with token, editor or list Author only; send reads force from the request
  */
 
 namespace Ramblers\Component\Ra_mailman\Administrator\Controller;
@@ -75,10 +76,31 @@ class MailshotController extends FormController {
         $this->setRedirect('/administrator/index.php?option=com_ra_mailman&view=mail_lsts');
     }
 
+    /**
+     * True if the current user may send, cancel or discard the given mailshot:
+     * an editor of MailMan, or an Author of the mailshot's list
+     */
+    private function canActOnMailshot(int $mailshot_id): bool {
+        if ($mailshot_id === 0) {
+            return false;
+        }
+        $list_id = (int) $this->toolsHelper->getValue('SELECT mail_list_id FROM #__ra_mail_shots WHERE id=' . $mailshot_id);
+        if ($list_id === 0) {
+            return false;
+        }
+        return $this->user->authorise('core.edit', 'com_ra_mailman') || (new Mailhelper)->isAuthor($list_id);
+    }
+
     public function cancelSending() {
-        $mailshot_id = (int) $this->app->input->getCmd('mailshot_id', '');
+        $this->checkToken();
+        $mailshot_id = $this->app->input->getInt('mailshot_id', 0);
         $scope = $this->app->input->getCmd('scope', '');
         $return = $this->app->input->getCmd('return', 'reports.recentMailshots');
+        if (!$this->canActOnMailshot($mailshot_id)) {
+            $this->app->enqueueMessage('You are not authorised to cancel this mailshot', 'error');
+            $this->setRedirect('/administrator/index.php?option=com_ra_mailman&view=mail_lsts');
+            return;
+        }
         $sql = 'SELECT l.id, l.emails_outstanding, m.processing_started, m.date_sent, m.title ';
         $sql .= 'FROM #__ra_mail_shots AS m ';
         $sql .= 'INNER JOIN #__ra_mail_lists AS l ON l.id = m.mail_list_id ';
@@ -110,7 +132,8 @@ class MailshotController extends FormController {
     }
 
     public function discard() {
-        $mailshot_id = (int) $this->app->input->getCmd('mailshot_id', '');
+        $this->checkToken();
+        $mailshot_id = $this->app->input->getInt('mailshot_id', 0);
         $sql = 'SELECT m.mail_list_id, m.title FROM #__ra_mail_shots AS m WHERE m.id=' . $mailshot_id;
         $item = $this->toolsHelper->getItem($sql);
         if ($item && ($this->user->authorise('core.edit', 'com_ra_mailman') || (new Mailhelper)->isAuthor($item->mail_list_id))) {
@@ -433,13 +456,15 @@ class MailshotController extends FormController {
         echo "<p>";
     }
 
-    public function send($force = 'N') {
-        $mailshot_id = (int) $this->app->input->getCmd('mailshot_id', '');
-        $total = $this->app->input->getInt('total', '0');
+    public function send() {
+        $this->checkToken();
+        $mailshot_id = $this->app->input->getInt('mailshot_id', 0);
+        $total = $this->app->input->getInt('total', 0);
+        // Force Send (from the Recent mailshots report) ignores the on-line limit and send_after delay
+        $force = $this->app->input->getWord('force', 'N');
 
-        $user_id = $this->user->id;
-        if ($user_id == 0) {
-            $this->app->enqueueMessage('You must log in to access this function', 'error');
+        if (!$this->canActOnMailshot($mailshot_id)) {
+            $this->app->enqueueMessage('You are not authorised to send this mailshot', 'error');
         } else {
             $mailHelper = new Mailhelper;
             if ($force == 'Y') {

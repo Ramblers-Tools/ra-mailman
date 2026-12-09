@@ -150,7 +150,7 @@ class RecipientsModel extends ListModel {
             $this->list_id = '0';
         }
         if ($this->list_id !== '0') {
-            $query->where('m.mail_list_id = ' . $this->list_id);
+            $query->where('m.mail_list_id = ' . (int) $this->list_id);
         }
         if (($group !== 'N') AND ($toolsHelper->isSuperuser() === false)) {
             $query->where('mail_list.group_code=' . $this->_db->quote($group));

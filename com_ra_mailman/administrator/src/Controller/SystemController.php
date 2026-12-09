@@ -121,10 +121,7 @@ class SystemController extends FormController {
     }
 
     public function checkRenewalsForList() {
-
-        $sql = 'UPDATE #__ra_mail_subscriptions SET expiry_date = created WHERE state=1 and list_id=2';
-        $this->toolsHelper->executeCommand($sql);
-        // Sends email renewalks for a single list
+        // Sends email renewals for a single list
         // invoked from the report "Subscription due"
         $back = 'administrator/index.php?option=com_ra_mailman&view=reports';
         $Mailhelper = new Mailhelper();

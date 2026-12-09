@@ -5,3 +5,8 @@ Thumbs.db
 nbproject/
 graphify-out/
 dist/
+
+# Local development only: Joomla copies the component manifest here when installing,
+# because this folder is symlinked into the local site. Not needed on target sites.
+/com_ra_mailman/administrator/ra_mailman.xml
+com_ra_mailman/administrator/ra_mailman_copy.xml

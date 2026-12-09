@@ -67,8 +67,7 @@ if ((string) $this->processing === '0') {
     echo $this->toolsHelper->buildButton($target, 'Return to DataLoad form', false, 'granite');
     $target = 'administrator/index.php?option=com_ra_mailman&task=dataload.cancel';
     echo $this->toolsHelper->buildButton($target, 'Return to Dashboard', false, 'granite');
-    $target = 'administrator/index.php?option=com_ra_mailman&task=dataload.continue';
-    echo $this->toolsHelper->buildButton($target, 'Continue', false, 'red');
+    echo $this->toolsHelper->buildTaskButton('com_ra_mailman', 'dataload.continue', 'Continue', [], 'red');
     return;
 }
 
@@ -105,8 +104,7 @@ if ($response === true) {
         }
         $target = 'administrator/index.php?option=com_ra_mailman&view=dataload';
         echo $this->toolsHelper->buildButton($target, 'Cancel', False, 'granite');
-        $target = 'administrator/index.php?option=com_ra_mailman&task=dataload.continue';
-        echo $this->toolsHelper->buildButton($target, 'Continue', False, 'red');
+        echo $this->toolsHelper->buildTaskButton('com_ra_mailman', 'dataload.continue', 'Continue', [], 'red');
     } else {
         // Flush the data from the session..
         Factory::getApplication()->setUserState('com_ra_mailman.edit.upload.data', null);

@@ -94,9 +94,6 @@ echo 'Select subscriptions for ' . $this->user_name . '</h2>';
                     <tbody <?php if (!empty($saveOrder)) : ?> class="js-draggable" data-url="<?php echo $saveOrderingUrl; ?>" data-direction="<?php echo strtolower($listDirn); ?>" <?php endif; ?>>
                         <?php
                         foreach ($this->items as $i => $item) {
-                            $target = 'index.php?option=com_ra_mailman&record_type=1';
-                            $target .= '&user_id=' . $this->user_id . '&list_id=' . $item->id;
-                            $target .= '&callback=list_select&task=mail_lst.';
 
                             $sql = 'SELECT COUNT(id) FROM #__ra_mail_subscriptions ';
                             $sql .= 'WHERE state=1 AND list_id=' . $item->id;
@@ -114,10 +111,11 @@ echo 'Select subscriptions for ' . $this->user_name . '</h2>';
 //        var_dump($subscription);
                                 if (is_null($subscription)) {
                                     $icon = 'delete';
-                                    $target .= 'subscribe';
                                     $caption = 'Subscribe';
                                     $colour = 'sunset';
-                                    $action = $this->objHelper->buildButton($target, $caption, False, $colour);
+                                    $action = $this->objHelper->buildTaskButton('com_ra_mailman', 'mail_lst.' . ($caption === 'Un-subscribe' ? 'unsubscribe' : 'subscribe'), $caption,
+                                            ['record_type' => 1, 'user_id' => (int) $this->user_id, 'list_id' => (int) $item->id, 'callback' => 'list_select'],
+                                            $colour, 'adminForm');
                                 } elseif (($subscription->state == 1) AND ($subscription->record_type == 2)) {
                                     // Authors must not be able to strip their own authoring rights via self-service unsubscribe.
                                     $action = 'Author — contact list owner to change';
@@ -126,16 +124,16 @@ echo 'Select subscriptions for ' . $this->user_name . '</h2>';
                                     //
                                     if ($subscription->state == 0) {
                                         $icon = 'delete';
-                                        $target .= 'subscribe';
                                         $caption = 'Re-subscribe';
                                         $colour = 'mud';
                                     } else {
                                         $icon = 'publish';
-                                        $target .= 'unsubscribe';
                                         $caption = 'Un-subscribe';
-                                        $colour = 'rosycheeks';
+                                        $colour = 'red';
                                     }
-                                    $action = $this->objHelper->buildButton($target, $caption, False, $colour);
+                                    $action = $this->objHelper->buildTaskButton('com_ra_mailman', 'mail_lst.' . ($caption === 'Un-subscribe' ? 'unsubscribe' : 'subscribe'), $caption,
+                                            ['record_type' => 1, 'user_id' => (int) $this->user_id, 'list_id' => (int) $item->id, 'callback' => 'list_select'],
+                                            $colour, 'adminForm');
                                 }
                             }
 

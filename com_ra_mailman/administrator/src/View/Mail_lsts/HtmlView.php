@@ -17,6 +17,7 @@
  * 11/08/25 CB new mechanism for send
  * 25/08/25 CB Help
  * 04/11/26 CB delete references to legacy Sidebar for J6 compatibility
+ * 09/12/26 CB delete unused defineActions, sendButton, scheduleButton, discardButton, cancelButton
  */
 
 namespace Ramblers\Component\Ra_mailman\Administrator\View\Mail_lsts;
@@ -191,121 +192,6 @@ class HtmlView extends BaseHtmlView implements CurrentUserInterface {
      */
     public function getState($state) {
         return isset($this->state->{$state}) ? $this->state->{$state} : false;
-    }
-
-    function defineActions($list_id, $list_type, $unsent_mailshot, $mailshot_id) {
-        /*
-         * invoked from the template to set up the required action buttons for the last column of the report
-         * 01/01/24 CB this seems to be unused - code copied from site view?
-         */
-
-        if ($this->user_id == 0) {
-            return '';
-        }
-
-        if ($this->mailHelper->isAuthor($list_id)) {
-            $target = 'index.php?option=com_ra_mailman&task=mailshot.edit';
-            if ($unsent_mailshot == true) {
-                $caption = 'Edit';
-                $target .= '&id=' . $mailshot_id;
-            } else {
-                $caption = 'Create';
-            }
-// this will over-ride any options already set
-            return $this->toolsHelper->buildLink($target . '&list_id=' . $list_id, $caption, False, "link-button button-p0159");
-        }
-
-// See if User is already subscribed
-        $sql = 'SELECT id, state FROM #__ra_mail_subscriptions WHERE user_id=' . $this->user_id;
-        $sql .= ' AND list_id=' . $list_id;
-        $subscription = $this->toolsHelper->getItem($sql);
-        if ($list_type == 'Open') {
-            if (is_null($subscription)) {
-                $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe';
-                $caption = 'Subscribe';
-                $colour = '0583';  // light green
-            } else {
-//                echo "View: state $subscription->state<br>";
-                if ($subscription->state == 0) {
-                    $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe';
-                    $caption = 'Re-subscribe';
-                    $colour = '0555';  // dark green
-                }
-            }
-        }
-// For unsubscribing, we don't care if the list is open or closed
-        if (!is_null($subscription)) {
-            if ($subscription->state > 0) {
-                $target = 'index.php?option=com_ra_mailman&task=mail_lst.unsubscribe&list_id=';
-                $caption = 'Un-subscribe';
-                $colour = '0186'; // red
-                return $this->toolsHelper->buildLink($target . $list_id . '&user_id=' . $this->user_id, $caption, False, "link-button button-p" . $colour);
-            }
-        }
-        if ($list_type == 'Open') {
-            if (is_null($subscription)) {
-                $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe';
-                $caption = 'Subscribe';
-                $colour = '0583';  // light green
-            } else {
-                if ($subscription->state == 0) {
-                    $target = 'index.php?option=com_ra_mailman&task=mail_lst.subscribe';
-                    $caption = 'Re-subscribe';
-                    $colour = '0555';  // dark green
-                }
-            }
-            return $this->toolsHelper->buildLink($target . '&list_id=' . $list_id . '&user_id=' . $this->user_id, $caption, False, "link-button button-p" . $colour);
-        } else {
-            return '';
-        }
-    }
-
-    protected function sendButton($last_mailshot, $count_subscribers, $canEdit, $isAuthor) {
-        //      print_r($last_mailshot);
-        //      echo '<br>';
-        $target_send = 'administrator/index.php?option=com_ra_mailman&task=mailshot.send&menu_id=' . $this->menu_id . '&mailshot_id=';
-        if (($last_mailshot->id > 0) AND is_null($last_mailshot->date_sent)) {
-            if (($canEdit) OR ($isAuthor)) {
-                if ($last_mailshot->attachment != '') {
-                    $target = 'images/com_ra_mailman/' . $last_mailshot->attachment;
-                    $label = '<span class="icon-paperclip"></span>';
-                    echo $this->toolsHelper->buildLink($target, $label, True);
-                }
-                $target = $target_send . $last_mailshot->id . '&total=' . $count_subscribers;
-//                                           $target = 'administrator/index.php?option=com_ra_mailman&task=mailshot.send&mailshot_id='  . '&menu_id=' . $this->menu_id;
-                if (is_null($last_mailshot->processing_started)) {
-                    $label = 'Send';
-                } else {
-                    $count = $this->mailHelper->countSubscribersOutstanding($last_mailshot->id);
-                    $label = 'Resend to ' . $count;
-                }
-                return $this->toolsHelper->buildButton($target, $label, False);
-            }
-        }
-    }
-
-    protected function scheduleButton($last_mailshot, $count_subscribers, $canEdit, $isAuthor, $label = 'Schedule') {
-        if (($last_mailshot->id > 0) AND is_null($last_mailshot->date_sent) AND is_null($last_mailshot->processing_started) AND (($canEdit) OR ($isAuthor))) {
-            $html = '<button type="button" class="link-button button-p0159" ';
-            $html .= 'onclick="raMailmanOpenSchedule(' . (int) $last_mailshot->id . ', ' . (int) $count_subscribers . ', \'' . rtrim(Uri::root(), '/') . '/administrator/index.php\', \'' . addslashes((string) $last_mailshot->send_after) . '\')">';
-            $html .= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</button>';
-            return $html;
-        }
-    }
-
-    protected function discardButton($last_mailshot) {
-        $target = 'administrator/index.php?option=com_ra_mailman&task=mailshot.discard&mailshot_id=' . $last_mailshot->id;
-        $html = '<a class="link-button button-p0186" href="/' . $target . '" ';
-        $html .= 'onclick="return confirm(\'Discard this mailshot? All its data will be permanently lost.\');">';
-        $html .= 'Discard</a>';
-        return $html;
-    }
-
-    protected function cancelButton($last_mailshot, $canEdit, $isAuthor) {
-        if (($canEdit) OR ($isAuthor)) {
-            $target = 'administrator/index.php?option=com_ra_mailman&task=mailshot.cancelSending&mailshot_id=' . $last_mailshot->id . '&return=mail_lsts';
-            return $this->toolsHelper->buildButton($target, 'Cancel sending', False, 'rosycheeks');
-        }
     }
 
 }

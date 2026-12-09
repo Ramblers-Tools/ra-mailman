@@ -584,7 +584,7 @@ class Mailhelper {
         if ($list_id == 0) {
             return 'No description for list 0';
         }
-        $sql = 'SELECT group_code, name, record_type, state FROM `#__ra_mail_lists` WHERE id=' . $list_id;
+        $sql = 'SELECT group_code, name, record_type, state FROM `#__ra_mail_lists` WHERE id=' . (int) $list_id;
         $row = $this->toolsHelper->getItem($sql);
         if (is_null($row)) {
             return false;

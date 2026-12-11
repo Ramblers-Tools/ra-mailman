@@ -19,6 +19,8 @@
  * 12/02/25 CB replace getIdentity with Factory::getApplication()->getSession()->get('user')
  * 17/02/25 CB don't check helper:canDo before unsubscribing
  * 25/08/25 CB redirect to main menu
+ * 07/12/26 CB processEmail uses Mailhelper decodeToken (com_ra_tools TokenHelper), checks token user owns subscription
+ * 07/12/26 CB processEmail accepts old-style tokens until 01/02/27, reports expired links
  * 09/12/26 CB subscribe, unsubscribe, renew: POST with token; only for yourself unless core.edit/core.create; renew fixed
  */
 
@@ -103,52 +105,6 @@ class Mail_lstController extends BaseController {
         echo "Result from createProfile for $group_code + $this->name is " . $result . '<br>';
     }
 
-    function decode($encoded, &$subscription_id, &$mode, $debug = False) {
-        /*
-         * Takes the string that has been obfuscated by function "encode",
-         *  and splits it into constituents
-         */
-        $validchars = '0123456789abcdef';
-        if ($debug) {
-            echo "Mail/decode: " . $encoded . "<br>";
-        }
-        $temp = $encoded;
-        $temp = strrev(substr($temp, 0, strlen($temp) - 1));
-
-        $token = "";
-        for ($i = 0; $i < strlen($temp); $i++) {
-            $char = substr($temp, $i, 1);
-//            $test = strpos($validchars, $char);
-//            echo 'char=' . $char . ' ' . $test . '<br>';
-            if (strpos($validchars, $char) == '') {
-                $this->message = $char . ' invalid<br>';
-                return false;
-            }
-            $token .= (hexdec($char) - 6);
-        }
-        if ($debug) {
-            echo "After decoding: " . $token . "<br>";
-        }
-//      Split the string into constituents, ignoring first 6 characters
-        $mode = substr($token, 6, 1);
-        $temp = substr($token, 7);
-        if ($debug) {
-            echo "Mode " . $mode . ", temp " . $temp . "<br>";
-        }
-        $length_id = (int) substr($temp, 0, 2);
-        if ($length_id === 0) {
-            $this->message = 'length ' . substr($temp, 0, 2) . ' invalid<br>';
-            return false;
-        }
-        $sub7 = substr($temp, 2, $length_id);
-        $subscription_id = $sub7 / 7;
-
-        if ($debug) {
-            echo "Length " . $length_id . ', temp=' . $temp . ', sub7=' . $sub7 . ", mode= " . $mode . ", subscription_id=" . $subscription_id . "<br>";
-        }
-        return true;
-    }
-
     public function processEmail() {
         /*
          * This will be invoked by the user clicking on a link from an email
@@ -157,14 +113,16 @@ class Mail_lstController extends BaseController {
          */
         $objApp = Factory::getApplication();
         $token = $objApp->input->getCmd('token', '');
-//        echo "Controller: token is $token<br>";
-// For diagnostics, set final parameter to True
-        if ($this->decode($token, $subscription_id, $mode, false) === false) {
-            $message = "Sorry, this seems be be in invalid token";
+        $details = $this->objMailHelper->decodeToken($token);
+        if ($details === false) {
+            $message = ($this->objMailHelper->message === '') ? 'Sorry, this link is not valid' : $this->objMailHelper->message;
+            $message .= '. Please log in to the website to manage your subscriptions';
             Factory::getApplication()->enqueueMessage($message, 'error');
             $this->setRedirect('index.php');
             return;
         }
+        $subscription_id = $details->subscription_id;
+        $mode = $details->mode;
         $objSubscription = new SubscriptionHelper;
 
         $sql = 'SELECT s.list_id, s.user_id, s.state, '
@@ -175,9 +133,11 @@ class Mail_lstController extends BaseController {
                 . 'LEFT JOIN #__users AS u ON u.id = s.user_id '
                 . 'INNER JOIN #__ra_profiles AS p ON p.id = u.id '
                 . "INNER JOIN  #__ra_mail_methods as m on m.id = s.method_id "
-                . 'WHERE s.id=' . $subscription_id;
+                . 'WHERE s.id=' . (int) $subscription_id;
         $item = $this->objHelper->getItem($sql);
-        if (is_null($item)) {
+        // The token must have been issued to the owner of this subscription
+        // (old-style tokens, accepted until Mailhelper::LEGACY_TOKEN_CUTOFF, carry no user_id)
+        if (is_null($item) || (!$details->legacy && (int) $item->user_id !== $details->user_id)) {
 //            echo "Controller: token is $token<br>";
             $message = "Sorry, this seems be be in invalid reference";
             Factory::getApplication()->enqueueMessage($message, 'error');
@@ -466,29 +426,6 @@ class Mail_lstController extends BaseController {
             echo 'File ' . $file . ' found OK<br>';
         } else {
             echo 'File ' . $file . ' not found<br>';
-        }
-        return;
-        $i = 5;
-        $mode = 0;
-        $subscription_id = 0;
-        for ($mode = 0; $mode < 2; $mode++) {
-            for ($i = 5; $i < 10; $i++) {
-                $token = $this->objMailHelper->encode($i, $mode);
-                echo "Encoding $i with mode $mode gives <b>" . $token . "</b>";
-                $this->decode($token, $subscription_id, $mode, false);
-                echo ", Decoding $token gives  <b>$subscription_id ,mode $mode</b><br>";
-            }
-        }
-        $token = array();
-        $token[] = 'd768b9f98fM';            // 1
-        $token[] = 'a7868be66d9M';           // 2
-        $token[] = 'e8868daeb9cM';           // 4
-        $token[] = 'fe7968e7fff7M';          // 27
-        $token[] = '769968abb6d9M';          // 43
-        for ($i = 0; $i < 5; $i++) {
-            echo $token[$i] . "</b><br>";
-            $this->decode($token[$i], $subscription_id, $mode, false);
-            echo "Decoding $token[$i] gives  <b>$subscription_id</b><br>";
         }
     }
 

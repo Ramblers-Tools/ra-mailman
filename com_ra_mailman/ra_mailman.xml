@@ -2,13 +2,13 @@
 <extension type="component" version="4.0" method="upgrade">
     <name>RA Mailman</name>
     <element>com_ra_mailman</element>
-    <creationDate>12 Nov 2026</creationDate>
+    <creationDate>07 Dec 2026</creationDate>
     <copyright>Copyright (C) 2022. All rights reserved.</copyright>
     <license>GNU General Public License version 2 or later; see LICENSE.txt</license>
     <author>Ramblers Tools</author>
     <authorEmail>support@ramblers.tools</authorEmail>
     <authorUrl>https://ramblers.tools</authorUrl>
-    <version>5.1.10</version>
+    <version>5.1.11</version>
     <description>Support for Mailing lists</description>
     <namespace path="src">Ramblers\Component\Ra_mailman</namespace>
     <scriptfile>script.php</scriptfile>
@@ -18,6 +18,9 @@
         <folder>src</folder>
         <folder>tmpl</folder> 
     </files>
+    <languages folder="site/languages">
+        <language tag="en-GB">en-GB/com_ra_mailman.ini</language>
+    </languages>
     <administration>
         <menu img="components/com_ra_tools/assets/logo_90px.png">RA Mailman</menu>
         <submenu>
@@ -38,6 +41,10 @@
             <filename>access.xml</filename>
             <filename>config.xml</filename>            
         </files>
+        <languages folder="administrator">
+            <language tag="en-GB">languages/en-GB/com_ra_mailman.ini</language>
+            <language tag="en-GB">languages/en-GB/com_ra_mailman.sys.ini</language>
+        </languages>
     </administration>
     <!-- Runs on install -->
     <install>

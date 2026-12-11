@@ -17,6 +17,7 @@
  * 20/10/26 CB always showSubscribers in ascending name order
  * 23/10/25 CB subscribe - set force true
  * 11/11/26 CB show emails only if checkMemberAccess, deleted showAuthors
+ * 07/12/26 CB showLists uses encodeToken
  * 09/12/26 CB purge, subscribe, unsubscribe: POST with token; subscribe/unsubscribe need core.edit; purge deletes recipients
  * 09/12/26 CB prime: token and core.edit, group code quoted; showSubscribers: list_id getInt, return if no access
  */
@@ -535,8 +536,8 @@ class Mail_lstController extends FormController {
             $objTable->add_item($row->ip_address);
             $objTable->add_item($row->Status);
             $objTable->add_item($row->id);
-            $token = $this->mailHelper->encode($row->id, 0);
-            $objTable->add_item($token);
+            $token = $this->mailHelper->encodeToken($row->id, 0, $user_id);
+            $objTable->add_item($token === false ? '' : $token);
             $objTable->generate_line();
         }
         $objTable->generate_table();

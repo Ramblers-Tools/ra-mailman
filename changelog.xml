@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.12</version>
+        <date>2026-12-11</date>
+        <note>
+            <item><![CDATA[Installs on Joomla 5.4 again: the package wrongly required Joomla 5.6, a version that does not exist]]></item>
+            <item><![CDATA[The recommended PHP version is 8.3 (a warning is shown on older versions; the install still goes ahead)]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.11</version>
+        <date>2026-12-09</date>
+        <note>
+            <item><![CDATA[Subscribe and unsubscribe links in emails are encrypted and can no longer be guessed; each link works only for the person it was sent to]]></item>
+            <item><![CDATA[Email links expire after a number of days, set in the new Options "Unsubscribe validity (days)" and "Subscription validity (days)"]]></item>
+            <item><![CDATA[Links in emails sent before this version keep working until 1 February 2027. Requires RA Tools 4.5.0 or later]]></item>
+            <item><![CDATA[The website address is taken from the RA Tools settings instead of a separate RA Mailman setting]]></item>
+            <item><![CDATA[Options are regrouped; saving a mailshot no longer sends a draft automatically (Send draft still works)]]></item>
+        </note>
+        <fix>
+            <item><![CDATA[The component name is shown correctly in Options]]></item>
+        </fix>
+    </changelog>
+</changelogs>

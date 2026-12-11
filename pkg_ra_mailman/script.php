@@ -6,6 +6,7 @@
  *             Deleted schema updates
  * 21/10/26 CB Updated minimumToolsVersion to 4.0.14
  * 05/11/26 CB Added Schemahelper and ToolsHelper
+ * 11/12/26 CB Minimum Joomla 5.4 (was 5.6, which does not exist); recommended PHP 8.3
  */
 \defined('_JEXEC') or die;
 
@@ -24,9 +25,9 @@ class Pkg_Ra_mailmanInstallerScript {
 
     private $db;   
     private $dbVersionCache = [];
-    private $minimumJoomlaVersion = '5.6';
+    private $minimumJoomlaVersion = '5.4';
     private $minimumPHPVersion = JOOMLA_MINIMUM_PHP;
-    private $minimumPackagePHPVersion = '8.3.36';
+    private $minimumPackagePHPVersion = '8.3';
     private $minimumToolsVersion = '4.5.0';
     private $reconfigure_message;
     private $current_version;   

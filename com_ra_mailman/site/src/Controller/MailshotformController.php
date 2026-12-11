@@ -11,6 +11,7 @@
  * 12/10/24 CB Use literal for Save message
  * 30/03/26 CB/GPT-4.1 savecontinue added, pass list_id back to edit screen
  * 24/06/26 CB sendDraft
+ * 07/12/26 CB save: no longer sends a draft (option draft_mailshot removed)
  */
 
 namespace Ramblers\Component\Ra_mailman\Site\Controller;
@@ -164,13 +165,6 @@ class MailshotformController extends FormController {
         // Redirect to the list screen.
         if (!empty($return)) {
             $this->setMessage(Text::_('Mailshot saved successfully'));
-        }
-        // See if draft email is to be sent
-        $params = ComponentHelper::getParams('com_ra_mailman');
-        $draft_mailshot = $params->get('draft_mailshot', 'N');
-        if ($draft_mailshot == 'Y') {
-            $mailHelper = new Mailhelper;
-            $mailHelper->sendDraft($mailshot_id);
         }
         $menu = Factory::getApplication()->getMenu();
         $item = $menu->getActive();

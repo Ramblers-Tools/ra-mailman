@@ -18,6 +18,7 @@
  * 10/06/26 CB checkDatabase: show membershipNumber, delete debug messages
  * 21/09/26 CB delete report duplicateRecipients
  * 21/09/26 CB Functions for showing orphaned records
+ * 28/11/26 CB blockedUsers: Purge buttons use buildTaskButton (POST with token)
  * 25/09/26 CB showSubscriptionsNoList: show group code
  */
 
@@ -88,7 +89,6 @@ class ReportsController extends FormController {
         $sql .= 'FROM `#__users` ';
         $sql .= ' WHERE block=1';
         $sql .= ' ORDER BY name';
-        $target = 'administrator/index.php?option=com_ra_mailman&task=system.purgeUser&id=';
         $rows = $this->toolsHelper->getRows($sql);
         foreach ($rows as $row) {
             $table->add_item($row->User);
@@ -98,7 +98,8 @@ class ReportsController extends FormController {
             $count = $this->countAudit($row->id);
             $table->add_item($count);
             if ($this->toolsHelper->isSuperuser()) {
-                $table->add_item($this->toolsHelper->buildButton($target . $row->id, 'Purge', false, 'orange'));
+                $table->add_item($this->toolsHelper->buildTaskButton(
+                                'com_ra_mailman', 'system.purgeUser', 'Purge', ['id' => (int) $row->id], 'orange'));
             } else {
                 $table->add_item($row->id);
             }
@@ -107,8 +108,7 @@ class ReportsController extends FormController {
         $table->generate_table();
         echo count($rows) . ' rows<br>';
         if ((count($rows) > 1) AND ($this->toolsHelper->isSuperuser())) {
-            $target = 'administrator/index.php?option=com_ra_mailman&task=system.purgeAllUsers';
-            echo $this->toolsHelper->buildButton($target, 'Purge All', false, 'red');
+            echo $this->toolsHelper->buildTaskButton('com_ra_mailman', 'system.purgeAllUsers', 'Purge All', [], 'red');
         }
 
         echo $this->toolsHelper->backButton($this->back);

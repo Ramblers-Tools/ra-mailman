@@ -40,7 +40,7 @@
         label="Normally, when a recipient replies to a Mailshot it will go the the Owner of the
         list, but you can select a different Contact"
         query="
-            SELECT u.id AS value, c.name AS text
+            SELECT u.id AS value, CONCAT(c.name, ' (', u.email, ')') AS text
             FROM #__users AS u
             INNER JOIN #__contact_details AS c
                 ON c.user_id = u.id

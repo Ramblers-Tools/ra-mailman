@@ -3,6 +3,15 @@
     <changelog>
         <element>pkg_ra_mailman</element>
         <type>package</type>
+        <version>5.1.19</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Mailshot sign-off "From" always uses the author's preferred name from their profile; a mailshot sent without being edited used the account's Real name, which can be an email address]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
         <version>5.1.18</version>
         <date>2026-12-14</date>
         <note>

@@ -190,7 +190,8 @@ $canEdit = $this->user->authorise('core.edit', 'com_ra_mailman');
                             } else {
                                 if (($canEdit) OR ($isAuthor)) {
                                     $target_edit = 'administrator/index.php?option=com_ra_mailman&view=mailshot&layout=edit&list_id=' . $item->id;
-                                    if ((is_null($last_mailshot->date_sent))
+                                    if (($last_mailshot->id > 0)
+                                            AND (is_null($last_mailshot->date_sent))
                                             AND ($count > 0)
                                             AND (is_null($last_mailshot->processing_started))) {
                                         // Set up the link to Edit

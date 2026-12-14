@@ -7,6 +7,7 @@
         <date>2026-12-14</date>
         <note>
             <item><![CDATA[Mailshot reply-to contact list shows each contact's email address in brackets, so people with more than one contact record can be told apart]]></item>
+            <item><![CDATA[The list no longer includes trashed or unpublished contacts, or blocked users]]></item>
         </note>
     </changelog>
     <changelog>

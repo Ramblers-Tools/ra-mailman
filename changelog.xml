@@ -3,6 +3,16 @@
     <changelog>
         <element>pkg_ra_mailman</element>
         <type>package</type>
+        <version>5.1.17</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Mailshot sign-off: when a different Contact is selected it now says "on behalf of" that contact's Position (from Joomla Contacts), or their name if no Position is set; previously it always named the list owner]]></item>
+            <item><![CDATA[With no contact selected it still says "on behalf of" the list owner, unless the owner wrote it; selecting yourself as the contact signs it just "From" you]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
         <version>5.1.16</version>
         <date>2026-12-14</date>
         <note>

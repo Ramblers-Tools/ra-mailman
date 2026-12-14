@@ -227,6 +227,43 @@ class Mailhelper {
         return $text;
     }
 
+    /**
+     * Who a mailshot is sent on behalf of, for its sign-off; '' for none.
+     *
+     * - A contact is selected (and it isn't the author): that contact's
+     *   Position from Joomla Contacts, or their name if no Position is set
+     * - No contact, author isn't the list owner: the list owner
+     * - Author is the list owner, or selected themselves: nobody
+     *
+     * @param   object  $item          Mailshot row from buildMessage()
+     * @param   int     $signatory_id  User who last saved the mailshot
+     */
+    private function onBehalfOf($item, $signatory_id) {
+        $contact_id = (int) ($item->contact_id ?? 0);
+        if ($contact_id > 0) {
+            if ($contact_id === $signatory_id) {
+                return '';
+            }
+            $sql = 'SELECT c.con_position, c.name, p.preferred_name, u.name AS user_name ';
+            $sql .= 'FROM #__users AS u ';
+            $sql .= 'LEFT JOIN #__contact_details AS c ON c.user_id = u.id AND c.published = 1 ';
+            $sql .= 'LEFT JOIN #__ra_profiles AS p ON p.id = u.id ';
+            $sql .= 'WHERE u.id=' . $contact_id . ' ORDER BY c.id LIMIT 1';
+            $contact = $this->toolsHelper->getItem($sql);
+            if ($contact) {
+                foreach (['con_position', 'name', 'preferred_name', 'user_name'] as $field) {
+                    if (trim((string) ($contact->$field ?? '')) !== '') {
+                        return trim($contact->$field);
+                    }
+                }
+            }
+        }
+        if ($signatory_id === (int) $item->owner_id) {
+            return '';
+        }
+        return (string) ($item->Owner ?? '');
+    }
+
     public function buildMessage($mailshot_id) {
         /*
          * Builds the mailshot HTML body fragment used by sendEmail().
@@ -237,7 +274,7 @@ class Mailhelper {
 // Get details of the mailing list.
         $sql = "SELECT "
                 . "m.title, m.body, m.attachment, m.event_id, "
-                . "m.created, m.modified, m.modified_by, m.date_sent, "
+                . "m.created, m.created_by, m.modified, m.modified_by, m.date_sent, m.contact_id, "
                 . "l.name, l.owner_id, l.footer, owner.email AS 'reply_to',"
                 . "p.preferred_name AS 'Owner', modifier.preferred_name as 'Modifier', creator.name as 'Creator' ";
         $sql .= 'FROM #__ra_mail_shots AS m ';
@@ -258,9 +295,11 @@ class Mailhelper {
         if ((is_null($item->modified_by) OR ($item->modified_by == 0))) {
             $date = HTMLHelper::_('date', $item->created, 'd M y');
             $signatory = $item->Creator;
+            $signatory_id = (int) $item->created_by;
         } else {
             $date = HTMLHelper::_('date', $item->modified, 'd M y');
             $signatory = $item->Modifier;
+            $signatory_id = (int) $item->modified_by;
         }
 
 // Save the title for the email.
@@ -284,14 +323,10 @@ class Mailhelper {
 
         $mailshot_body .= $this->embedBodyImages($item->body);
 
-        $mailshot_body .= '<br>From ';
-        if ($signatory == $item->Owner) {
-            $mailshot_body .= $item->Owner;
-        } else {
-            $mailshot_body .= $signatory;
-            if ($item->Owner !== '') {
-                $mailshot_body .= ' on behalf of ' . $item->Owner;
-            }
+        $mailshot_body .= '<br>From ' . $signatory;
+        $onBehalfOf = $this->onBehalfOf($item, $signatory_id);
+        if ($onBehalfOf !== '') {
+            $mailshot_body .= ' on behalf of ' . htmlspecialchars($onBehalfOf, ENT_QUOTES, 'UTF-8');
         }
 
 

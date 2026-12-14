@@ -285,12 +285,15 @@ class Mailhelper {
                 . "m.title, m.body, m.attachment, m.event_id, "
                 . "m.created, m.created_by, m.modified, m.modified_by, m.date_sent, m.contact_id, "
                 . "l.name, l.owner_id, l.footer, owner.email AS 'reply_to',"
-                . "p.preferred_name AS 'Owner', modifier.preferred_name as 'Modifier', creator.name as 'Creator' ";
+                . "p.preferred_name AS 'Owner', COALESCE(NULLIF(modifier.preferred_name, ''), modifier_user.name) as 'Modifier', "
+                . "COALESCE(NULLIF(creator_profile.preferred_name, ''), creator.name) as 'Creator' ";
         $sql .= 'FROM #__ra_mail_shots AS m ';
         $sql .= 'INNER JOIN `#__ra_mail_lists` AS l ON l.id = m.mail_list_id ';
         $sql .= 'LEFT JOIN #__users AS owner ON owner.id = l.owner_id ';
         $sql .= 'LEFT JOIN #__ra_profiles AS modifier ON modifier.id = m.modified_by ';
+        $sql .= 'LEFT JOIN #__users AS modifier_user ON modifier_user.id = m.modified_by ';
         $sql .= 'LEFT JOIN #__users AS creator ON creator.id = m.created_by ';
+        $sql .= 'LEFT JOIN #__ra_profiles AS creator_profile ON creator_profile.id = m.created_by ';
         $sql .= 'LEFT JOIN #__ra_profiles AS p ON p.id = l.owner_id ';
         $sql .= 'WHERE m.id=' . $mailshot_id;
 

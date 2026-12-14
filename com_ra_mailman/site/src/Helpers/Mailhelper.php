@@ -230,8 +230,8 @@ class Mailhelper {
     /**
      * Who a mailshot is sent on behalf of, for its sign-off; '' for none.
      *
-     * - A contact is selected (and it isn't the author): that contact's
-     *   Position from Joomla Contacts, or their name if no Position is set
+     * - A contact is selected (and it isn't the author): "Position - Name"
+     *   from Joomla Contacts, or just the name if no Position is set
      * - No contact, author isn't the list owner: the list owner
      * - Author is the list owner, or selected themselves: nobody
      *
@@ -251,10 +251,19 @@ class Mailhelper {
             $sql .= 'WHERE u.id=' . $contact_id . ' ORDER BY c.id LIMIT 1';
             $contact = $this->toolsHelper->getItem($sql);
             if ($contact) {
-                foreach (['con_position', 'name', 'preferred_name', 'user_name'] as $field) {
+                $role = trim((string) ($contact->con_position ?? ''));
+                $name = '';
+                foreach (['name', 'preferred_name', 'user_name'] as $field) {
                     if (trim((string) ($contact->$field ?? '')) !== '') {
-                        return trim($contact->$field);
+                        $name = trim($contact->$field);
+                        break;
                     }
+                }
+                if ($role !== '' && $name !== '' && $role !== $name) {
+                    return $role . ' - ' . $name;
+                }
+                if ($role !== '' || $name !== '') {
+                    return $role !== '' ? $role : $name;
                 }
             }
         }

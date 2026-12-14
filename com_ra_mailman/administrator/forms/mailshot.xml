@@ -59,6 +59,7 @@
                FROM #__users AS u
                INNER JOIN #__contact_details AS c
                    ON c.user_id = u.id
+               WHERE c.published = 1 AND u.block = 0
                ORDER BY text"
            key_field="value"
            value_field="text"

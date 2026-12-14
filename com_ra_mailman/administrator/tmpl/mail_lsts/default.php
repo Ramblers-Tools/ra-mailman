@@ -320,7 +320,23 @@ $canEdit = $this->user->authorise('core.edit', 'com_ra_mailman');
                                     if ($item->emails_outstanding > 0 && (($canEdit) || ($isAuthor))) {
                                         $addAction('administrator/index.php?option=com_ra_mailman&task=mailshot.cancelSending&mailshot_id=' . (int) $last_mailshot->id . '&return=mail_lsts', 'Cancel mailshot');
                                     }
+                                    // Show what is waiting on this list next to the Actions button,
+                                    // so it is clear without opening the menu
+                                    $status = '';
+                                    if ($last_mailshot->id > 0 && is_null($last_mailshot->date_sent)) {
+                                        if ($last_mailshot->is_scheduled) {
+                                            $status = '<span class="badge bg-info">Scheduled '
+                                                    . HTMLHelper::_('date', $last_mailshot->send_after, 'H:i d M') . '</span>';
+                                        } elseif ($item->emails_outstanding > 0 || !is_null($last_mailshot->processing_started)) {
+                                            $status = '<span class="badge bg-warning text-dark">Sending</span>';
+                                        } else {
+                                            $status = '<span class="badge bg-secondary">Draft waiting</span>';
+                                        }
+                                    }
                                     echo '<td>';
+                                    if ($status !== '') {
+                                        echo '<div style="margin-bottom: 4px;">' . $status . '</div>';
+                                    }
                                     if ($actions) {
                                         echo '<div class="dropdown">';
                                         echo '<button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>';

@@ -3,6 +3,15 @@
     <changelog>
         <element>pkg_ra_mailman</element>
         <type>package</type>
+        <version>5.1.16</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Admin Mailing Lists: a label above the Actions button shows when a list has a mailshot waiting - "Draft waiting", "Scheduled" with its time, or "Sending" - so it is clear without opening the menu]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
         <version>5.1.15</version>
         <date>2026-12-14</date>
         <note>

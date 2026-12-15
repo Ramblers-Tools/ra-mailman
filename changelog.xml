@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<changelogs>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.2.0</version>
+        <date>2026-12-15</date>
+        <note>
+            <item><![CDATA[Full release of the 5.1.11 to 5.1.19 betas. Requires RA Tools 4.5.0 or later]]></item>
+            <item><![CDATA[Subscribe and unsubscribe links in emails are encrypted, work only for the person they were sent to, and expire after the number of days set in Options; links sent before 5.1.11 keep working until 1 February 2027]]></item>
+            <item><![CDATA[Mailshot reply-to contact list shows each contact's email in brackets and leaves out trashed or unpublished contacts and blocked users]]></item>
+            <item><![CDATA[Mailshot sign-off says "on behalf of" the selected contact as "Position - Name", and uses the author's preferred name]]></item>
+            <item><![CDATA[Admin Mailing Lists shows "Draft waiting", "Scheduled" or "Sending" above the Actions button, and offers Create mailshot again after the only draft is discarded]]></item>
+            <item><![CDATA[Installs on Joomla 5.4; PHP 8.3 recommended. Options regrouped; saving a mailshot no longer sends a draft automatically]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.19</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Mailshot sign-off "From" always uses the author's preferred name from their profile; a mailshot sent without being edited used the account's Real name, which can be an email address]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.18</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Mailshot sign-off shows the selected contact as "Position - Name", e.g. "on behalf of Webmaster - Richard Higham"; just the name if no Position is set]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.17</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Mailshot sign-off: when a different Contact is selected it now says "on behalf of" that contact's Position (from Joomla Contacts), or their name if no Position is set; previously it always named the list owner]]></item>
+            <item><![CDATA[With no contact selected it still says "on behalf of" the list owner, unless the owner wrote it; selecting yourself as the contact signs it just "From" you]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.16</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Admin Mailing Lists: a label above the Actions button shows when a list has a mailshot waiting - "Draft waiting", "Scheduled" with its time, or "Sending" - so it is clear without opening the menu]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.15</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Admin Mailing Lists: after discarding a list's only mailshot, the Actions menu shows Create mailshot again instead of Edit mailshot (which opened a blank form) and Discard (which gave "Unable to discard mailshot")]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.14</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Mailshot reply-to contact list no longer includes trashed or unpublished contacts, or blocked users]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.13</version>
+        <date>2026-12-14</date>
+        <note>
+            <item><![CDATA[Mailshot reply-to contact list shows each contact's email address in brackets, so people with more than one contact record can be told apart]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.12</version>
+        <date>2026-12-11</date>
+        <note>
+            <item><![CDATA[Installs on Joomla 5.4 again: the package wrongly required Joomla 5.6, a version that does not exist]]></item>
+            <item><![CDATA[The recommended PHP version is 8.3 (a warning is shown on older versions; the install still goes ahead)]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
+        <version>5.1.11</version>
+        <date>2026-12-09</date>
+        <note>
+            <item><![CDATA[Subscribe and unsubscribe links in emails are encrypted and can no longer be guessed; each link works only for the person it was sent to]]></item>
+            <item><![CDATA[Email links expire after a number of days, set in the new Options "Unsubscribe validity (days)" and "Subscription validity (days)"]]></item>
+            <item><![CDATA[Links in emails sent before this version keep working until 1 February 2027. Requires RA Tools 4.5.0 or later]]></item>
+            <item><![CDATA[The website address is taken from the RA Tools settings instead of a separate RA Mailman setting]]></item>
+            <item><![CDATA[Options are regrouped; saving a mailshot no longer sends a draft automatically (Send draft still works)]]></item>
+        </note>
+        <fix>
+            <item><![CDATA[The component name is shown correctly in Options]]></item>
+        </fix>
+    </changelog>
+</changelogs>

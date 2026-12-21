@@ -3,6 +3,16 @@
     <changelog>
         <element>pkg_ra_mailman</element>
         <type>package</type>
+        <version>5.2.1</version>
+        <date>2026-12-21</date>
+        <note>
+            <item><![CDATA[Installing or updating shows one line for each extension in the package (installed at, updated from and to, or unchanged at a version) instead of several progress messages from each installer script. Warnings and database changes are still reported]]></item>
+            <item><![CDATA[Dashboard and Configure links after installing go to the administrator]]></item>
+        </note>
+    </changelog>
+    <changelog>
+        <element>pkg_ra_mailman</element>
+        <type>package</type>
         <version>5.2.0</version>
         <date>2026-12-15</date>
         <note>
